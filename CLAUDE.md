@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-마블 체크리스트: MCU 극장판 영화 + 디즈니+ 드라마 시리즈의 시청 여부를 개인이 체크할 수 있는 단일 레포 웹사이트. 복잡한 백엔드 없이 BaaS(Supabase)로 인증과 데이터 저장을 처리한다. 개인용 사이드 프로젝트이므로 과설계를 피하고 단순하게 유지한다.
+마블 체크리스트: MCU 극장판 영화 + 디즈니+ 드라마 시리즈의 시청 여부를 체크할 수 있는 단일 레포 웹사이트. 복잡한 백엔드 없이 BaaS(Supabase)로 인증과 데이터 저장을 처리한다. 사이드 프로젝트이므로 과설계를 피하고 단순하게 유지한다. Vercel로 배포해 본인 외 다른 사람들도 사용할 수 있게 공개할 계획이며, 수익화 목적은 없다 — 저작권/상표 관련 검토는 `src/docs/copyright-and-content-sourcing.md` 참고.
 
 **확정된 기술 스택**
 - 프론트엔드: React + Vite + TypeScript
