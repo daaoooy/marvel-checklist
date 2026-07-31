@@ -14,6 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 인증: Supabase Auth 이메일 매직링크 (비밀번호 없음)
 - 콘텐츠 범위: MCU 극장판 영화 + 디즈니+ 드라마 시리즈
 - 스타일링: Tailwind CSS (`@tailwindcss/vite` 플러그인 사용, CSS-first 설정 — `src/index.css`에 `@import "tailwindcss";`). 기존 CSS 커스텀 프로퍼티(`--accent`, `--bg` 등)는 그대로 유지하고 레이아웃/스페이싱은 Tailwind 유틸리티 클래스로 작성한다.
+- 폰트: SUIT (가변 폰트, `public/fonts/SUIT-Variable.woff2`). `src/index.css`에 `@font-face` 선언, `--sans`/`--heading` 변수에 최우선으로 지정
 
 계획된 아키텍처 상세(테이블 스키마, 컴포넌트 구조, 폴더 구조)는 `src/docs/`의 관련 문서를 참고할 것 — 이 파일에서는 요약만 유지한다.
 

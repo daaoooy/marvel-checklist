@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 16:15
-> - 최종 업데이트: 2026-07-31 18:00
+> - 최종 업데이트: 2026-07-31 18:10
 > - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
 > - 관련 문서: [git-workflow.md](./git-workflow.md)
 
@@ -38,6 +38,11 @@ React + Vite (TypeScript) 선택. 순수 HTML/JS나 Next.js도 후보였으나, 
 
 ### 스타일링
 처음에는 Tailwind 등 추가 빌드 설정 없이 일반 CSS로 단순하게 유지하기로 결정했으나, UI 작업이 늘어날 걸 고려해 이후 Tailwind CSS(`@tailwindcss/vite`)로 전환함 (이슈 [#1](https://github.com/daaoooy/marvel-checklist/issues/1)). 기존 CSS 커스텀 프로퍼티(`--accent`, `--bg` 등)는 유지하고, 레이아웃/스페이싱은 Tailwind 유틸리티 클래스로 작성.
+
+<br/>
+
+### 폰트
+SUIT 가변 폰트를 사용하기로 결정 (이슈 [#3](https://github.com/daaoooy/marvel-checklist/issues/3)). `public/fonts/SUIT-Variable.woff2` 파일을 두고 `src/index.css`에 `@font-face`로 선언, 기존 `--sans`/`--heading` 변수 맨 앞에 추가해서 시스템 폰트보다 우선 적용되도록 함.
 
 <br/>
 
@@ -134,6 +139,7 @@ marvel-checklist/
 
 ## 수정 히스토리
 
+- 2026-07-31 18:10 — SUIT 가변 폰트 적용 (이슈 #3, 브랜치 `style/3-suit-font`). `public/fonts/SUIT-Variable.woff2` 추가, `@font-face` 선언 후 `--sans`/`--heading`에 최우선 적용
 - 2026-07-31 18:00 — 스타일링 방침을 "일반 CSS만"에서 Tailwind CSS(`@tailwindcss/vite`) 도입으로 전환 (이슈 #1, 브랜치 `chore/1-tailwind-setup`). 기존 CSS 커스텀 프로퍼티는 유지, 레이아웃은 유틸리티 클래스로 작성
 - 2026-07-31 17:30 — accent 색상을 임의로 마블 레드로 바꿨던 것을 사용자 요청으로 원래 Vite 기본 보라색(`#aa3bff` 등)으로 되돌림. 색상 결정은 사용자가 직접 하기로 함 — 임의로 디자인 값을 바꾸지 않을 것
 - 2026-07-31 17:25 — Vite 기본 템플릿에 남아있던 데스크탑 고정 너비(`#root` 1126px + 테두리)를 제거해 전체 너비를 쓰도록 변경. "구현 중" 플레이스홀더 화면은 아이콘/뱃지 없이 제목 + 텍스트만 남기는 미니멀한 형태로 확정
