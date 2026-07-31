@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 16:15
-> - 최종 업데이트: 2026-07-31 18:45
+> - 최종 업데이트: 2026-07-31 19:00
 > - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
 > - 관련 문서: [git-workflow.md](./git-workflow.md)
 
@@ -37,12 +37,12 @@ React + Vite (TypeScript) 선택. 순수 HTML/JS나 Next.js도 후보였으나, 
 <br/>
 
 ### 스타일링
-처음에는 Tailwind 등 추가 빌드 설정 없이 일반 CSS로 단순하게 유지하기로 결정했으나, UI 작업이 늘어날 걸 고려해 이후 Tailwind CSS(`@tailwindcss/vite`)로 전환함 (이슈 [#1](https://github.com/daaoooy/marvel-checklist/issues/1)). 기존 CSS 커스텀 프로퍼티(`--accent`, `--bg` 등)는 유지하고, 레이아웃/스페이싱은 Tailwind 유틸리티 클래스로 작성.
+처음에는 Tailwind 등 추가 빌드 설정 없이 일반 CSS로 단순하게 유지하기로 결정했으나, UI 작업이 늘어날 걸 고려해 이후 Tailwind CSS(`@tailwindcss/vite`)로 전환함 (이슈 [#1](https://github.com/daaoooy/mcu-watch-list/issues/1)). 기존 CSS 커스텀 프로퍼티(`--accent`, `--bg` 등)는 유지하고, 레이아웃/스페이싱은 Tailwind 유틸리티 클래스로 작성.
 
 <br/>
 
 ### 폰트
-SUIT 가변 폰트를 사용하기로 결정 (이슈 [#3](https://github.com/daaoooy/marvel-checklist/issues/3)). `public/fonts/SUIT-Variable.woff2` 파일을 두고 `src/index.css`에 `@font-face`로 선언, 기존 `--sans`/`--heading` 변수 맨 앞에 추가해서 시스템 폰트보다 우선 적용되도록 함.
+SUIT 가변 폰트를 사용하기로 결정 (이슈 [#3](https://github.com/daaoooy/mcu-watch-list/issues/3)). `public/fonts/SUIT-Variable.woff2` 파일을 두고 `src/index.css`에 `@font-face`로 선언, 기존 `--sans`/`--heading` 변수 맨 앞에 추가해서 시스템 폰트보다 우선 적용되도록 함.
 
 <br/>
 
@@ -58,7 +58,7 @@ npm 대신 pnpm 사용하기로 결정. 기존 npm으로 생성했던 `package-l
 처음에는 `components/`, `hooks/`, `lib/`로 나누는 타입 기반(type-based) 구조로 계획했으나, 도메인이 이미 auth/checklist 2개로 명확히 나뉘어 있고 현업에서 중소~중대형 React 프로젝트에 널리 쓰이는 관례(feature-based / feature-sliced)를 따르는 게 나중에 리팩토링할 필요 없이 자연스럽게 확장된다고 판단해 기능 기반(feature-based) 구조로 변경.
 
 ```
-marvel-checklist/
+mcu-watch-list/
 ├── src/
 │   ├── main.tsx
 │   ├── App.tsx
@@ -99,7 +99,7 @@ marvel-checklist/
 
 ### 배포 (사용자가 직접 해야 하는 부분)
 - Supabase 프로젝트 생성(supabase.com)은 사용자가 직접 해야 함 — 생성 후 Project URL/anon key를 `.env`에 입력, `supabase/schema.sql`을 SQL Editor에서 실행
-- 프론트엔드는 Vercel로 배포하기로 결정 (이슈 [#5](https://github.com/daaoooy/marvel-checklist/issues/5)). GitHub 레포와 Vercel 프로젝트 연결은 계정 인증이 필요해 사용자가 직접 진행 — 상세는 [deployment.md](./deployment.md) 참고
+- 프론트엔드는 Vercel로 배포하기로 결정 (이슈 [#5](https://github.com/daaoooy/mcu-watch-list/issues/5)). GitHub 레포와 Vercel 프로젝트 연결은 계정 인증이 필요해 사용자가 직접 진행 — 상세는 [deployment.md](./deployment.md) 참고
 
 <br/><br/>
 
@@ -132,7 +132,7 @@ marvel-checklist/
 <br/>
 
 ### 웹사이트 이름 및 파비콘
-공개 배포를 앞두고 서비스명에서 "Marvel"을 빼야 하는지 논의함 — 처음엔 상표 문제를 우려해 빼는 방향으로 제안했으나, 마블 전용 앱인 만큼 이름에서 대상 프랜차이즈를 지칭하는 건 정상적인 서술적 사용(nominative fair use)이라 빼지 않기로 정정 (상세는 [copyright-and-content-sourcing.md](./copyright-and-content-sourcing.md) 참고). 브라우저 탭 타이틀은 최종적으로 `MCU Watch List`(영문)로 결정 (이슈 [#7](https://github.com/daaoooy/marvel-checklist/issues/7)).
+공개 배포를 앞두고 서비스명에서 "Marvel"을 빼야 하는지 논의함 — 처음엔 상표 문제를 우려해 빼는 방향으로 제안했으나, 마블 전용 앱인 만큼 이름에서 대상 프랜차이즈를 지칭하는 건 정상적인 서술적 사용(nominative fair use)이라 빼지 않기로 정정 (상세는 [copyright-and-content-sourcing.md](./copyright-and-content-sourcing.md) 참고). 브라우저 탭 타이틀은 최종적으로 `MCU Watch List`(영문)로 결정 (이슈 [#7](https://github.com/daaoooy/mcu-watch-list/issues/7)).
 
 파비콘은 마블 로고/방패/스타처럼 마블 IP를 연상시키는 형태 대신, 앱의 기능(체크리스트)을 상징하는 체크마크 아이콘으로 제작. 색상은 사용자 요청으로 마블 레드 계열(`#ed1d24`)을 사용 — 특정 색상 자체는 상표 보호 대상이 아니라 문제없음.
 
@@ -147,6 +147,7 @@ marvel-checklist/
 
 ## 수정 히스토리
 
+- 2026-07-31 19:00 — 레포/폴더 이름을 marvel-checklist에서 mcu-watch-list로 변경함에 따라 문서 내 폴더 구조 다이어그램 경로와 과거 이슈 링크 URL 갱신
 - 2026-07-31 18:45 — 웹사이트 타이틀을 "MCU Watch List"로, 파비콘을 체크마크(마블 레드) 아이콘으로 결정 및 적용 (이슈 #7, 브랜치 `style/7-title-favicon`)
 - 2026-07-31 18:35 — Vercel 배포 작업 시작 (이슈 #5, 브랜치 `chore/5-vercel-deploy`). 배포 방식과 계정 연결 절차를 [deployment.md](./deployment.md)로 정리
 - 2026-07-31 18:25 — Vercel 공개 배포(다른 사람도 사용, 비수익화) 계획 명시. 이에 따른 저작권/상표 검토와 TMDB API 사용 결정을 [copyright-and-content-sourcing.md](./copyright-and-content-sourcing.md)로 정리
