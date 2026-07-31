@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 16:15
-> - 최종 업데이트: 2026-07-31 18:25
+> - 최종 업데이트: 2026-07-31 18:35
 > - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
 > - 관련 문서: [git-workflow.md](./git-workflow.md)
 
@@ -99,7 +99,7 @@ marvel-checklist/
 
 ### 배포 (사용자가 직접 해야 하는 부분)
 - Supabase 프로젝트 생성(supabase.com)은 사용자가 직접 해야 함 — 생성 후 Project URL/anon key를 `.env`에 입력, `supabase/schema.sql`을 SQL Editor에서 실행
-- 프론트엔드는 Vercel/Netlify 등에 배포 가능 (아직 실제 배포는 진행 안 함)
+- 프론트엔드는 Vercel로 배포하기로 결정 (이슈 [#5](https://github.com/daaoooy/marvel-checklist/issues/5)). GitHub 레포와 Vercel 프로젝트 연결은 계정 인증이 필요해 사용자가 직접 진행 — 상세는 [deployment.md](./deployment.md) 참고
 
 <br/><br/>
 
@@ -140,6 +140,7 @@ marvel-checklist/
 
 ## 수정 히스토리
 
+- 2026-07-31 18:35 — Vercel 배포 작업 시작 (이슈 #5, 브랜치 `chore/5-vercel-deploy`). 배포 방식과 계정 연결 절차를 [deployment.md](./deployment.md)로 정리
 - 2026-07-31 18:25 — Vercel 공개 배포(다른 사람도 사용, 비수익화) 계획 명시. 이에 따른 저작권/상표 검토와 TMDB API 사용 결정을 [copyright-and-content-sourcing.md](./copyright-and-content-sourcing.md)로 정리
 - 2026-07-31 18:10 — SUIT 가변 폰트 적용 (이슈 #3, 브랜치 `style/3-suit-font`). `public/fonts/SUIT-Variable.woff2` 추가, `@font-face` 선언 후 `--sans`/`--heading`에 최우선 적용
 - 2026-07-31 18:00 — 스타일링 방침을 "일반 CSS만"에서 Tailwind CSS(`@tailwindcss/vite`) 도입으로 전환 (이슈 #1, 브랜치 `chore/1-tailwind-setup`). 기존 CSS 커스텀 프로퍼티는 유지, 레이아웃은 유틸리티 클래스로 작성
