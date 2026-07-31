@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 16:15
-> - 최종 업데이트: 2026-07-31 18:35
+> - 최종 업데이트: 2026-07-31 18:45
 > - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
 > - 관련 문서: [git-workflow.md](./git-workflow.md)
 
@@ -129,6 +129,13 @@ marvel-checklist/
 ### UI: 이모지 지양, 아이콘 사용
 화면에 상태/장식 목적으로 이모지를 쓰지 않고 아이콘을 사용하기로 결정. 아이콘 라이브러리는 인라인 SVG를 직접 그리는 대신 `lucide-react`를 설치해서 사용하기로 함 (가볍고 Tailwind 등 추가 설정 없이 바로 쓸 수 있음). 상세 규칙은 `CLAUDE.md`의 "UI 컨벤션" 섹션에 정리.
 
+<br/>
+
+### 웹사이트 이름 및 파비콘
+공개 배포를 앞두고 서비스명에서 "Marvel"을 빼야 하는지 논의함 — 처음엔 상표 문제를 우려해 빼는 방향으로 제안했으나, 마블 전용 앱인 만큼 이름에서 대상 프랜차이즈를 지칭하는 건 정상적인 서술적 사용(nominative fair use)이라 빼지 않기로 정정 (상세는 [copyright-and-content-sourcing.md](./copyright-and-content-sourcing.md) 참고). 브라우저 탭 타이틀은 최종적으로 `MCU Watch List`(영문)로 결정 (이슈 [#7](https://github.com/daaoooy/marvel-checklist/issues/7)).
+
+파비콘은 마블 로고/방패/스타처럼 마블 IP를 연상시키는 형태 대신, 앱의 기능(체크리스트)을 상징하는 체크마크 아이콘으로 제작. 색상은 사용자 요청으로 마블 레드 계열(`#ed1d24`)을 사용 — 특정 색상 자체는 상표 보호 대상이 아니라 문제없음.
+
 <br/><br/>
 
 ## 미결정 / 논의 예정
@@ -140,6 +147,7 @@ marvel-checklist/
 
 ## 수정 히스토리
 
+- 2026-07-31 18:45 — 웹사이트 타이틀을 "MCU Watch List"로, 파비콘을 체크마크(마블 레드) 아이콘으로 결정 및 적용 (이슈 #7, 브랜치 `style/7-title-favicon`)
 - 2026-07-31 18:35 — Vercel 배포 작업 시작 (이슈 #5, 브랜치 `chore/5-vercel-deploy`). 배포 방식과 계정 연결 절차를 [deployment.md](./deployment.md)로 정리
 - 2026-07-31 18:25 — Vercel 공개 배포(다른 사람도 사용, 비수익화) 계획 명시. 이에 따른 저작권/상표 검토와 TMDB API 사용 결정을 [copyright-and-content-sourcing.md](./copyright-and-content-sourcing.md)로 정리
 - 2026-07-31 18:10 — SUIT 가변 폰트 적용 (이슈 #3, 브랜치 `style/3-suit-font`). `public/fonts/SUIT-Variable.woff2` 추가, `@font-face` 선언 후 `--sans`/`--heading`에 최우선 적용
