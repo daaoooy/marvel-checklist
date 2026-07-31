@@ -1,0 +1,145 @@
+# 프로젝트 킥오프 및 기술 스택 결정
+
+> ### 문서 개요
+> - 작성 시작: 2026-07-31 16:15
+> - 최종 업데이트: 2026-07-31 17:30
+> - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
+> - 관련 문서: [git-workflow.md](./git-workflow.md)
+
+<br/><br/>
+
+## 프로젝트 목적
+
+MCU 극장판 영화 + 디즈니+ 드라마 시리즈를 시청했는지 체크할 수 있는 개인용 웹사이트. 사용자가 마블 시리즈를 많이 보유하고 있어 재미 삼아 만드는 사이드 프로젝트이며, 복잡한 시스템 없이 단일 레포로 완성하는 것이 목표.
+
+<br/><br/>
+
+## 기술 스택 결정 과정
+
+### 프론트엔드
+React + Vite (TypeScript) 선택. 순수 HTML/JS나 Next.js도 후보였으나, 컴포넌트 기반 관리가 편하면서도 Next.js보다 가벼운 Vite로 결정.
+
+<br/>
+
+### 데이터 저장 / 백엔드
+처음에는 localStorage(또는 정적 JSON + localStorage)를 고려했으나, "기기마다 체크 상태가 다르게 저장되는 게 싫다"는 이유로 서버 DB 사용으로 방향 전환. 서버를 직접 구축하는 대신 Supabase(Postgres DB + Auth를 제공하는 BaaS)를 사용하기로 결정 — "복잡한 시스템은 구축하지 않겠다"는 원래 방향과 절충.
+
+<br/>
+
+### 인증
+기기 간 체크 상태 동기화를 위해 사용자 식별이 필요. 공유 코드/링크 방식(로그인 없이 고유 코드로 데이터 조회)도 후보였으나 보안이 약해서 제외하고, Supabase Auth의 이메일 매직링크 로그인으로 결정 (비밀번호 관리 불필요, 여러 기기에서 안전하게 로그인 가능).
+
+<br/>
+
+### 콘텐츠 범위
+영화만 포함할지, 드라마까지 포함할지 논의 → **MCU 극장판 영화 + 디즈니+ 드라마 시리즈** 모두 포함하기로 결정.
+
+<br/>
+
+### 스타일링
+Tailwind 등 추가 빌드 설정 없이 일반 CSS로 단순하게 유지하기로 결정. (단, 컴포넌트 라이브러리 도입 여부에 따라 재검토 가능성 있음 — 아래 "미결정/논의 예정" 참고)
+
+<br/>
+
+### 패키지 매니저
+npm 대신 pnpm 사용하기로 결정. 기존 npm으로 생성했던 `package-lock.json`/`node_modules`를 제거하고 `pnpm install`로 재설치, lockfile을 `pnpm-lock.yaml`로 전환함.
+
+<br/><br/>
+
+## 승인된 구현 계획
+
+### 레포 구조 (계획)
+
+처음에는 `components/`, `hooks/`, `lib/`로 나누는 타입 기반(type-based) 구조로 계획했으나, 도메인이 이미 auth/checklist 2개로 명확히 나뉘어 있고 현업에서 중소~중대형 React 프로젝트에 널리 쓰이는 관례(feature-based / feature-sliced)를 따르는 게 나중에 리팩토링할 필요 없이 자연스럽게 확장된다고 판단해 기능 기반(feature-based) 구조로 변경.
+
+```
+marvel-checklist/
+├── src/
+│   ├── main.tsx
+│   ├── App.tsx
+│   ├── features/
+│   │   ├── auth/
+│   │   │   └── components/Login.tsx        # 이메일 매직링크 로그인 폼
+│   │   └── checklist/
+│   │       ├── components/
+│   │       │   ├── ChecklistGroup.tsx      # Phase/Saga 별 그룹 렌더링
+│   │       │   ├── ChecklistItem.tsx       # 개별 영화/드라마 체크박스 행
+│   │       │   └── ProgressBar.tsx         # 전체 진행률
+│   │       ├── hooks/useChecklist.ts       # titles + user_checks 조회/업데이트 로직
+│   │       └── types.ts
+│   └── lib/supabaseClient.ts               # 여러 feature가 공유하는 Supabase client 초기화
+├── supabase/schema.sql             # 테이블 + RLS 정책 + seed data
+├── .env.example
+└── README.md
+```
+
+여러 feature가 공유하는 코드만 최상위 `lib/`(및 필요 시 `components/`, `hooks/`)에 두고, 도메인 전용 코드는 해당 `features/{도메인}/` 아래에 둔다.
+
+<br/>
+
+### DB 스키마 (계획)
+- `titles`: id, name, type('movie'|'series'), phase, release_date, sort_order — 전체 공개 읽기, seed로만 채움
+- `user_checks`: user_id(auth.users 참조), title_id(titles 참조), checked, checked_at — RLS로 본인 row만 접근 가능
+- Seed 데이터: MCU Phase 1~6 영화 전체 + 디즈니+ 드라마(완다비전, 팔콘과 윈터솔져, 로키 S1/S2, 왓 이프, 호크아이, 문나이트, 미즈마블, 쉬헐크, 시크릿 인베이전, 에코, 아가사 올 얼롱, 데어데블: 본 어게인 등)를 공개일 순으로 삽입
+
+<br/>
+
+### 프론트엔드 동작 (계획)
+1. 미로그인: 이메일 매직링크 로그인 화면
+2. 로그인 후: titles + 내 user_checks 조회 → Phase별 그룹 렌더링, 체크박스로 토글
+3. 체크 시 user_checks에 upsert
+4. 전체 진행률 프로그레스바, 로그아웃 버튼
+
+<br/>
+
+### 배포 (사용자가 직접 해야 하는 부분)
+- Supabase 프로젝트 생성(supabase.com)은 사용자가 직접 해야 함 — 생성 후 Project URL/anon key를 `.env`에 입력, `supabase/schema.sql`을 SQL Editor에서 실행
+- 프론트엔드는 Vercel/Netlify 등에 배포 가능 (아직 실제 배포는 진행 안 함)
+
+<br/><br/>
+
+## 현재 진행 상황
+
+- `npm create vite@latest . -- --template react-ts`로 스캐폴드 생성 완료 (아직 기능 코드 없이 기본 템플릿 그대로)
+- `@supabase/supabase-js` 설치 완료
+- 사용자가 직접 GitHub 연동 진행 (로컬 git repo 초기화 및 첫 커밋 완료 상태 확인됨)
+- 패키지 매니저를 npm → pnpm으로 전환 완료 (`pnpm-lock.yaml` 생성, `package-lock.json`/기존 `node_modules` 제거)
+- Supabase 프로젝트, DB 스키마 적용, 실제 기능 코드(로그인/체크리스트 UI 등)는 **아직 작성 전** — 사용자가 GitHub 연동을 먼저 진행하겠다고 하여 코딩 작업은 일시 중단된 상태
+- 이번 세션에서 `CLAUDE.md`와 문서 작업 컨벤션(`src/docs/` + 템플릿)을 확정하고 이 문서를 최초 작성함
+
+<br/><br/>
+
+## 협업 컨벤션
+
+### 커밋 컨벤션
+작업 단위별로 개별 커밋 + 깃모지/태그/제목/본문 구조(예: `✨ feat: 로그인 기능 구현`)로 결정. 상세 규칙과 태그별 깃모지 매핑은 `CLAUDE.md`의 "커밋 컨벤션" 섹션에 정리되어 있으므로 이 문서에서는 결정 사실만 기록.
+
+<br/>
+
+### 브랜치 · 이슈 · PR
+`main` + 기능 브랜치(`{태그}/{이슈번호}-{핵심키워드}`) 구조로 결정하고, 작업은 이슈 생성 → 브랜치 → 커밋 → PR → 셀프 머지 흐름을 따르기로 함. 논의 과정과 상세 흐름은 [git-workflow.md](./git-workflow.md)에, 실행 규칙은 `CLAUDE.md`의 "브랜치 · 이슈 · PR 워크플로우" 섹션에 정리.
+
+<br/>
+
+### UI: 이모지 지양, 아이콘 사용
+화면에 상태/장식 목적으로 이모지를 쓰지 않고 아이콘을 사용하기로 결정. 아이콘 라이브러리는 인라인 SVG를 직접 그리는 대신 `lucide-react`를 설치해서 사용하기로 함 (가볍고 Tailwind 등 추가 설정 없이 바로 쓸 수 있음). 상세 규칙은 `CLAUDE.md`의 "UI 컨벤션" 섹션에 정리.
+
+<br/><br/>
+
+## 미결정 / 논의 예정
+
+- 전체 컴포넌트 라이브러리(폼/버튼/체크박스 등 UI 키트) 도입 여부 및 종류 (예: Radix, Mantine, MUI 등) — 아이콘 라이브러리(`lucide-react`)와는 별개로 아직 리서치/결정 전. 도입 시 "일반 CSS만 사용" 결정과의 절충 필요
+
+<br/><br/>
+
+## 수정 히스토리
+
+- 2026-07-31 17:30 — accent 색상을 임의로 마블 레드로 바꿨던 것을 사용자 요청으로 원래 Vite 기본 보라색(`#aa3bff` 등)으로 되돌림. 색상 결정은 사용자가 직접 하기로 함 — 임의로 디자인 값을 바꾸지 않을 것
+- 2026-07-31 17:25 — Vite 기본 템플릿에 남아있던 데스크탑 고정 너비(`#root` 1126px + 테두리)를 제거해 전체 너비를 쓰도록 변경. "구현 중" 플레이스홀더 화면은 아이콘/뱃지 없이 제목 + 텍스트만 남기는 미니멀한 형태로 확정
+- 2026-07-31 17:15 — UI에서 이모지 대신 아이콘 사용하기로 결정, 아이콘 라이브러리로 `lucide-react` 채택. 기본 Vite 데모 화면/이미지/파비콘 삭제하고 "구현 중" 플레이스홀더 화면으로 교체
+- 2026-07-31 17:05 — 레포 구조를 타입 기반에서 기능 기반(feature-based)으로 변경, `CLAUDE.md`에도 반영
+- 2026-07-31 16:55 — 브랜치 전략(main + 기능 브랜치) 및 이슈/PR 워크플로우 결정, `CLAUDE.md`에 반영하고 상세 논의는 별도 문서 [git-workflow.md](./git-workflow.md)로 분리
+- 2026-07-31 16:40 — 커밋 컨벤션(개별 커밋 + 깃모지/태그/제목/본문) 결정, `CLAUDE.md`에 반영하고 이 문서에 요약 추가
+- 2026-07-31 16:35 — pnpm 전환, 문서 파일명에서 날짜 프리픽스 제거(`project-kickoff.md`), 컴포넌트 라이브러리 논의 예정 항목 추가
+- 2026-07-31 16:25 — 새 문서 서식 규칙(제목 레벨, 구분선, 이모티콘 금지, 수정 히스토리 최신순) 확정에 맞춰 하위 섹션 구분자(`<br/>`) 반영
+- 2026-07-31 16:15 — 문서 최초 작성, 프로젝트 킥오프부터 현재까지의 논의/결정/진행 상황 정리
