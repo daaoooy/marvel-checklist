@@ -88,7 +88,8 @@ Supabase 프로젝트(DB, Auth)는 사용자가 직접 supabase.com에서 생성
 2. 이슈 번호 기반으로 `main`에서 기능 브랜치 생성: `{태그}/{이슈번호}-{핵심키워드}` (예: `feature/12-login`, `refactor/18-checklist-hook`). 태그는 위 커밋 컨벤션의 태그(`feature`, `fix`, `refactor`, `docs`, `chore`, `test`, `style`, `perf`, `remove`)를 그대로 쓰되, `feat` 커밋 태그에 대응하는 브랜치 접두사만 `feature`로 표기한다.
 3. 작업 단위별로 커밋 컨벤션에 맞춰 개별 커밋
 4. 작업 완료 후 `main`으로 PR 생성 → 셀프 리뷰 후 머지
-5. 라벨, PR 템플릿, 리뷰어 지정 등은 사용하지 않는다 (1인 프로젝트라 최소 흐름만 유지)
+5. 이슈/PR은 `.github/ISSUE_TEMPLATE.md`, `.github/PULL_REQUEST_TEMPLATE.md`의 최소 템플릿(무엇을/왜, 요약/관련 이슈/셀프 체크)을 사용한다. 라벨, 리뷰어 지정 등 그 이상의 정형화는 사용하지 않는다 (1인 프로젝트라 최소 흐름만 유지)
+6. 이슈/PR 제목은 커밋 메시지와 동일한 `{깃모지} {태그}: 제목` 형식으로 생성 시 직접 입력한다 (예: `✨ feat: 로그인 기능 구현`). 태그 기본값을 미리 채워주는 frontmatter(`.github/ISSUE_TEMPLATE/` 폴더 방식)는 태그별로 템플릿을 나눠야 해서 도입하지 않음
 
 <br/><br/>
 
