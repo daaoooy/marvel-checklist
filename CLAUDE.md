@@ -91,8 +91,55 @@ Supabase 프로젝트(DB, Auth)는 사용자가 직접 supabase.com에서 생성
 2. 이슈 번호 기반으로 `main`에서 기능 브랜치 생성: `{태그}/{이슈번호}-{핵심키워드}` (예: `feature/12-login`, `refactor/18-checklist-hook`). 태그는 위 커밋 컨벤션의 태그(`feature`, `fix`, `refactor`, `docs`, `chore`, `test`, `style`, `perf`, `remove`)를 그대로 쓰되, `feat` 커밋 태그에 대응하는 브랜치 접두사만 `feature`로 표기한다.
 3. 작업 단위별로 커밋 컨벤션에 맞춰 개별 커밋
 4. 작업 완료 후 `main`으로 PR 생성 → 셀프 리뷰 후 머지
-5. 이슈/PR은 `.github/ISSUE_TEMPLATE.md`, `.github/PULL_REQUEST_TEMPLATE.md`의 최소 템플릿(무엇을/왜, 요약/관련 이슈/셀프 체크)을 사용한다. 라벨, 리뷰어 지정 등 그 이상의 정형화는 사용하지 않는다 (1인 프로젝트라 최소 흐름만 유지)
+5. 이슈/PR은 `.github/ISSUE_TEMPLATE.md`, `.github/PULL_REQUEST_TEMPLATE.md`의 최소 템플릿(무엇을/왜, 요약/관련 이슈/셀프 체크)을 사용한다. 리뷰어 지정 등 그 이상의 정형화는 사용하지 않는다 (1인 프로젝트라 최소 흐름만 유지)
 6. 이슈/PR 제목은 커밋 메시지와 동일한 `{깃모지} {태그}: 제목` 형식으로 생성 시 직접 입력한다 (예: `✨ feat: 로그인 기능 구현`). 태그 기본값을 미리 채워주는 frontmatter(`.github/ISSUE_TEMPLATE/` 폴더 방식)는 태그별로 템플릿을 나눠야 해서 도입하지 않음
+7. 이슈/PR에는 아래 라벨 체계를 사용한다 (그룹당 필요한 것만 선택 부착, 라벨 이름은 "이모지 + 영어 이름" 형식).
+
+**우선순위**
+| 라벨 | 용도 |
+| --- | --- |
+| `priority: 🔴🔴🔴` | 즉시 처리해야 하는 중요 작업 |
+| `priority: 🟡🟡🟡` | 중요하지만 긴급하지 않은 작업 |
+| `priority: 🟢🟢🟢` | 급하지 않은 작업 |
+
+**작업 유형**
+| 라벨 | 용도 |
+| --- | --- |
+| `♻️ refactor` | 리팩터링 작업 |
+| `⚙️ chore` | 설정 및 기타 |
+| `⚡ performance` | 성능 개선 |
+| `✨ feature` | 새로운 기능 추가 |
+| `🐛 bug` | 버그 발생 |
+| `📝 documentation` | 문서 작업 |
+| `🔧 enhancement` | 기능 개선 |
+| `🚀 deployment` | 배포 |
+| `🚨 hotfix` | 급하게 고쳐야 하는 것 |
+
+**영역**
+| 라벨 | 용도 |
+| --- | --- |
+| `🖥️ FE` | 프론트엔드 관련 |
+| `🔌 BE` | 백엔드 관련 |
+| `🗃️ DB` | DB 스키마·마이그레이션 |
+| `📱 responsive` | 반응형 관련 작업 |
+| `🎨 UI/UX` | UI/UX 업데이트 |
+| `🤖 AI` | AI 관련 기능 |
+
+**상태/논의**
+| 라벨 | 용도 |
+| --- | --- |
+| `❓ question` | 질문 혹은 제안 |
+| `💬 Request For Comments` | 기술적 제안이나 설계에 대해 의견을 구함 |
+| `💭 thinking` | 기술 결정 고민, 구현 방향 논의 |
+| `🚫 Blocked` | 외부 요인이나 의존성으로 인해 현재 작업을 진행할 수 없는 상태 |
+| `🤚 help wanted` | 도움 필요 |
+
+**AI 어시스턴트**
+| 라벨 | 용도 |
+| --- | --- |
+| `⚪ Claude` | Claude와 함께한 작업 |
+| `⚪ Codex` | Codex와 함께한 작업 |
+| `⚫ Gemini` | Gemini와 함께한 작업 |
 
 <br/><br/>
 
