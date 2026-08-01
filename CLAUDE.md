@@ -24,6 +24,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 기능 기반(feature-based) 폴더 구조를 사용한다. `src/features/{도메인}/` 아래에 해당 도메인 전용 `components/`, `hooks/`, `types.ts` 등을 두고, 여러 feature가 공유하는 코드(예: Supabase client)만 최상위 `src/lib/`에 둔다. 새 도메인(feature)이 생기면 타입 기반 폴더(`components/`, `hooks/` 등 최상위)에 흩어놓지 않고 `src/features/` 아래 새 폴더로 추가한다.
 
+다른 파일을 import할 때는 `../../../lib/...` 같은 상대경로 대신 `@/` 절대경로 별칭을 사용한다 (예: `@/lib/tmdb`, `@/features/checklist/...`). `@`는 `src/`를 가리키도록 `vite.config.ts`(`resolve.alias`)와 `tsconfig.app.json`(`paths`)에 설정되어 있다.
+
 <br/><br/>
 
 ## UI 컨벤션

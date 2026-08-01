@@ -2,9 +2,9 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 16:15
-> - 최종 업데이트: 2026-07-31 19:00
+> - 최종 업데이트: 2026-08-01 15:30
 > - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
-> - 관련 문서: [git-workflow.md](./git-workflow.md)
+> - 관련 문서: [git-workflow.md](./git-workflow.md), [tmdb-integration.md](./tmdb-integration.md)
 
 <br/><br/>
 
@@ -109,7 +109,8 @@ mcu-watch-list/
 - `@supabase/supabase-js` 설치 완료
 - 사용자가 직접 GitHub 연동 진행 (로컬 git repo 초기화 및 첫 커밋 완료 상태 확인됨)
 - 패키지 매니저를 npm → pnpm으로 전환 완료 (`pnpm-lock.yaml` 생성, `package-lock.json`/기존 `node_modules` 제거)
-- Supabase 프로젝트, DB 스키마 적용, 실제 기능 코드(로그인/체크리스트 UI 등)는 **아직 작성 전** — 사용자가 GitHub 연동을 먼저 진행하겠다고 하여 코딩 작업은 일시 중단된 상태
+- TMDB API로 MCU 영화/디즈니+ 드라마 목록 수집하는 로컬 스크립트 작성 완료 (영화 44개, 드라마 19개). 결과 확인용 임시 미리보기 화면도 추가. 상세는 [tmdb-integration.md](./tmdb-integration.md) 참고 (이슈 [#9](https://github.com/daaoooy/mcu-watch-list/issues/9))
+- Supabase 프로젝트, DB 스키마 적용, 실제 기능 코드(로그인/체크리스트 UI 등)는 **아직 작성 전**
 - 이번 세션에서 `CLAUDE.md`와 문서 작업 컨벤션(`src/docs/` + 템플릿)을 확정하고 이 문서를 최초 작성함
 
 <br/><br/>
@@ -147,6 +148,7 @@ mcu-watch-list/
 
 ## 수정 히스토리
 
+- 2026-08-01 15:30 — TMDB API 연동(영화/드라마 목록 수집 스크립트, 임시 미리보기 화면) 진행 상황 반영, 관련 문서로 [tmdb-integration.md](./tmdb-integration.md) 추가 (이슈 #9)
 - 2026-07-31 19:00 — 레포/폴더 이름을 marvel-checklist에서 mcu-watch-list로 변경함에 따라 문서 내 폴더 구조 다이어그램 경로와 과거 이슈 링크 URL 갱신
 - 2026-07-31 18:45 — 웹사이트 타이틀을 "MCU Watch List"로, 파비콘을 체크마크(마블 레드) 아이콘으로 결정 및 적용 (이슈 #7, 브랜치 `style/7-title-favicon`)
 - 2026-07-31 18:35 — Vercel 배포 작업 시작 (이슈 #5, 브랜치 `chore/5-vercel-deploy`). 배포 방식과 계정 연결 절차를 [deployment.md](./deployment.md)로 정리
