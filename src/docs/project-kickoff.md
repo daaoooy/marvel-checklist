@@ -2,9 +2,9 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 16:15
-> - 최종 업데이트: 2026-08-02 23:20
+> - 최종 업데이트: 2026-08-03 01:00
 > - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
-> - 관련 문서: [git-workflow.md](./git-workflow.md), [tmdb-integration.md](./tmdb-integration.md), [database-schema.md](./database-schema.md)
+> - 관련 문서: [git-workflow.md](./git-workflow.md), [tmdb-integration.md](./tmdb-integration.md), [database-schema.md](./database-schema.md), [authentication.md](./authentication.md)
 
 <br/><br/>
 
@@ -27,7 +27,7 @@ React + Vite (TypeScript) 선택. 순수 HTML/JS나 Next.js도 후보였으나, 
 <br/>
 
 ### 인증
-기기 간 체크 상태 동기화를 위해 사용자 식별이 필요. 공유 코드/링크 방식(로그인 없이 고유 코드로 데이터 조회)도 후보였으나 보안이 약해서 제외하고, Supabase Auth의 이메일 매직링크 로그인으로 결정 (비밀번호 관리 불필요, 여러 기기에서 안전하게 로그인 가능).
+기기 간 체크 상태 동기화를 위해 사용자 식별이 필요. 공유 코드/링크 방식(로그인 없이 고유 코드로 데이터 조회)도 후보였으나 보안이 약해서 제외하고, Supabase Auth 기반 로그인으로 결정. 구체적인 인증 방식(매직링크 → OTP 코드 → 카카오 로그인 → 아이디+비밀번호)은 여러 번 바뀌었는데, 그 결정 경위와 최종 구현·남은 과제는 [authentication.md](./authentication.md)로 분리 정리함.
 
 <br/>
 
@@ -111,7 +111,7 @@ mcu-watch-list/
 - Supabase 저장을 위한 DB 스키마 설계 완료 (테이블 구조, 재시청 로그, 개봉순/내용순, 부가 기능 등) — [database-schema.md](./database-schema.md) 참고
 - 위 스키마 요구사항에 맞춰 TMDB 수집 스크립트를 시즌/에피소드·상세 메타데이터·한국어/영어 병행 수집까지 확장 (영화 44개, 드라마 19개·에피소드 167개). 미리보기 화면에 언어 토글 추가. 상세는 [tmdb-integration.md](./tmdb-integration.md) 참고 (이슈 [#13](https://github.com/daaoooy/mcu-watch-list/issues/13), 진행 중 — 브랜치 `feature/13-tmdb-episode-metadata`)
 - Supabase 프로젝트 생성, `supabase/schema.sql`/`supabase/seed.sql` 작성 및 적용, `src/lib/supabaseClient.ts` 연동까지 완료 (이슈 [#14](https://github.com/daaoooy/mcu-watch-list/issues/14)). `titles` 63개·`episodes` 167개 삽입 확인
-- 로그인/체크리스트 UI 등 실제 기능 코드는 **아직 작성 전** — 다음 작업은 새 이슈로 로그인 기능부터 진행 예정
+- 로그인 기능 핵심 동작 완료 (이슈 [#16](https://github.com/daaoooy/mcu-watch-list/issues/16), 브랜치 `feature/16-login`) — 아이디+비밀번호+이름 회원가입/로그인, 매직링크, 세션 상태 분기, 로그아웃까지 구현하고 브라우저에서 직접 확인함. 상세는 [authentication.md](./authentication.md) 참고. 체크리스트 UI는 **아직 작성 전**
 - 이번 세션에서 `CLAUDE.md`와 문서 작업 컨벤션(`src/docs/` + 템플릿)을 확정하고 이 문서를 최초 작성함
 
 <br/><br/>
@@ -138,17 +138,27 @@ mcu-watch-list/
 
 파비콘은 마블 로고/방패/스타처럼 마블 IP를 연상시키는 형태 대신, 앱의 기능(체크리스트)을 상징하는 체크마크 아이콘으로 제작. 색상은 사용자 요청으로 마블 레드 계열(`#ed1d24`)을 사용 — 특정 색상 자체는 상표 보호 대상이 아니라 문제없음.
 
+로그인 기능(#16) 작업 중 화면 톤도 같이 정리함. 예전에 accent 색상을 임의로 마블 레드로 바꿨다가 사용자 요청으로 되돌리고 "색상 결정은 사용자가 직접 하기로" 했던 적이 있어서(2026-07-31 기록), 이번엔 옵션 여러 개를 제시하고 사용자가 직접 선택하는 방식으로 진행함 — `--accent`를 파비콘과 같은 마블 레드(`#ed1d24`)로, 다크모드 배경(`--bg`)은 푸르딩딩하던 `#16171d`에서 뉴트럴 다크그레이 `#121212`로 변경 (`src/index.css`). 화면 상단 타이틀 텍스트도 "마블 체크리스트"에서 브라우저 탭 타이틀과 통일되도록 `MCU WATCH LIST`로 변경.
+
 <br/><br/>
 
 ## 미결정 / 논의 예정
 
 - 전체 컴포넌트 라이브러리(폼/버튼/체크박스 등 UI 키트) 도입 여부 및 종류 (예: Radix, Mantine, MUI 등) — 아이콘 라이브러리(`lucide-react`)와는 별개로 아직 리서치/결정 전
-- TMDB API 연동 (영화/드라마 메타데이터·포스터), 비공식 고지 문구 UI 반영 — 저작권/상표 검토 결과에 따른 후속 작업. 상세는 [copyright-and-content-sourcing.md](./copyright-and-content-sourcing.md) 참고
+- 비공식 고지 문구 UI 반영 — 저작권/상표 검토 결과에 따른 후속 작업 (TMDB 데이터 자체 연동은 완료). 상세는 [copyright-and-content-sourcing.md](./copyright-and-content-sourcing.md) 참고
+- 인증 관련 남은 과제(카카오 로그인 재검토, 매직링크 도메인 인증, `over_email_send_rate_limit` 원인 미확인 등)는 [authentication.md](./authentication.md)의 "남은 과제" 참고
 
 <br/><br/>
 
 ## 수정 히스토리
 
+- 2026-08-03 01:00 — 인증 방식 결정 경위/최종 구현/남은 과제를 [authentication.md](./authentication.md)로 분리 정리 (DB 스키마를 `database-schema.md`로 분리했던 것과 같은 이유 — 이 문서는 "킥오프" 시점 결정 기록용인데 로그인 관련 논의가 너무 길어져서 분리함). "인증" 섹션과 관련 미결정 항목을 요약 + 링크로 축소
+- 2026-08-03 00:50 — 문서-코드 불일치 수정: 가짜 이메일 도메인이 실제로는 `.internal`이 아니라 `.dev`임을 반영 (`CLAUDE.md`도 함께 수정). 로그인 기능 진행 상황을 "핵심 동작 완료"로 갱신하고, 원인 미확인 상태로 남은 `over_email_send_rate_limit` 이슈를 미결정 목록에 추가
+- 2026-08-03 00:40 — accent 색상을 마블 레드(`#ed1d24`)로, 다크모드 배경을 뉴트럴 다크그레이(`#121212`)로 변경 (사용자가 옵션 중 직접 선택). 화면 타이틀 텍스트를 "마블 체크리스트"에서 `MCU WATCH LIST`로 통일
+- 2026-08-03 00:20 — 인증 방식 정정: OTP 코드 직접 입력만 제거하고, 매직링크는 아이디+비밀번호+이름과 함께 보조 수단으로 유지 (이전 기록에 "매직링크도 제거"로 잘못 적었던 부분 수정). 로그인/회원가입 버튼 너비를 입력창과 맞춤
+- 2026-08-03 00:10 — 인증 방식 최종 결정: 매직링크·OTP코드·카카오 로그인 시도 끝에 아이디+비밀번호+이름 조합으로 확정 (크로스 디바이스 문제, Custom SMTP/도메인 인증 필요, 카카오 이메일 심사 필요 등이 이유). 카카오 로그인은 나중에 재검토할 수 있도록 보류 상태로 남기고 관련 코드는 제거. `CLAUDE.md` 확정 기술 스택에도 반영
+- 2026-08-02 23:40 — 카카오 로그인 병행 지원 결정 및 구현 (이메일 OTP와 함께 제공). 남은 사용자 작업(Magic Link 템플릿 수정, Kakao 앱 등록, 커스텀 SMTP)을 미결정/논의 예정에 정리
+- 2026-08-02 23:30 — 인증 방식을 이메일 매직링크에서 이메일 OTP 코드로 전환 (크로스 디바이스 로그인 문제 해결). `CLAUDE.md` 확정 기술 스택에도 반영. 로그인 기능(이슈 #16) 진행 상황 갱신
 - 2026-08-02 23:20 — 이슈 #14(Supabase 스키마 적용, supabaseClient.ts) 완료 반영. 다음은 로그인 기능을 새 이슈로 진행 예정
 - 2026-08-02 23:05 — 현재 진행 상황을 DB 스키마 설계 완료, TMDB 수집 스크립트 확장(이슈 #13, 진행 중), Supabase 프로젝트 생성 및 연동 이슈 분리(#14, 시작 전) 기준으로 갱신
 - 2026-08-02 22:35 — DB 스키마 논의가 구체화되어 [database-schema.md](./database-schema.md)로 분리 정리됨에 따라, 이 문서의 "DB 스키마 (계획)" 섹션을 새 문서로 안내하도록 정리
