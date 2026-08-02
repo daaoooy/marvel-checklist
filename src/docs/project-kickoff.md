@@ -2,9 +2,9 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 16:15
-> - 최종 업데이트: 2026-08-01 15:30
+> - 최종 업데이트: 2026-08-02 23:20
 > - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
-> - 관련 문서: [git-workflow.md](./git-workflow.md), [tmdb-integration.md](./tmdb-integration.md)
+> - 관련 문서: [git-workflow.md](./git-workflow.md), [tmdb-integration.md](./tmdb-integration.md), [database-schema.md](./database-schema.md)
 
 <br/><br/>
 
@@ -83,9 +83,7 @@ mcu-watch-list/
 <br/>
 
 ### DB 스키마 (계획)
-- `titles`: id, name, type('movie'|'series'), phase, release_date, sort_order — 전체 공개 읽기, seed로만 채움
-- `user_checks`: user_id(auth.users 참조), title_id(titles 참조), checked, checked_at — RLS로 본인 row만 접근 가능
-- Seed 데이터: MCU Phase 1~6 영화 전체 + 디즈니+ 드라마(완다비전, 팔콘과 윈터솔져, 로키 S1/S2, 왓 이프, 호크아이, 문나이트, 미즈마블, 쉬헐크, 시크릿 인베이전, 에코, 아가사 올 얼롱, 데어데블: 본 어게인 등)를 공개일 순으로 삽입
+초기 계획은 `titles` + `user_checks` 단순 2테이블이었으나, 에피소드 단위 체크·재시청 기록·평가/코멘트·시청 순서 안내 등 요구사항이 늘어나며 테이블 구조가 구체화됨. 최신 스키마는 [database-schema.md](./database-schema.md) 참고 (이 섹션은 더 이상 최신 상태 아님).
 
 <br/>
 
@@ -109,8 +107,11 @@ mcu-watch-list/
 - `@supabase/supabase-js` 설치 완료
 - 사용자가 직접 GitHub 연동 진행 (로컬 git repo 초기화 및 첫 커밋 완료 상태 확인됨)
 - 패키지 매니저를 npm → pnpm으로 전환 완료 (`pnpm-lock.yaml` 생성, `package-lock.json`/기존 `node_modules` 제거)
-- TMDB API로 MCU 영화/디즈니+ 드라마 목록 수집하는 로컬 스크립트 작성 완료 (영화 44개, 드라마 19개). 결과 확인용 임시 미리보기 화면도 추가. 상세는 [tmdb-integration.md](./tmdb-integration.md) 참고 (이슈 [#9](https://github.com/daaoooy/mcu-watch-list/issues/9))
-- Supabase 프로젝트, DB 스키마 적용, 실제 기능 코드(로그인/체크리스트 UI 등)는 **아직 작성 전**
+- TMDB API로 MCU 영화/디즈니+ 드라마 목록 수집하는 로컬 스크립트 작성 완료. 결과 확인용 임시 미리보기 화면도 추가. 상세는 [tmdb-integration.md](./tmdb-integration.md) 참고 (이슈 [#9](https://github.com/daaoooy/mcu-watch-list/issues/9))
+- Supabase 저장을 위한 DB 스키마 설계 완료 (테이블 구조, 재시청 로그, 개봉순/내용순, 부가 기능 등) — [database-schema.md](./database-schema.md) 참고
+- 위 스키마 요구사항에 맞춰 TMDB 수집 스크립트를 시즌/에피소드·상세 메타데이터·한국어/영어 병행 수집까지 확장 (영화 44개, 드라마 19개·에피소드 167개). 미리보기 화면에 언어 토글 추가. 상세는 [tmdb-integration.md](./tmdb-integration.md) 참고 (이슈 [#13](https://github.com/daaoooy/mcu-watch-list/issues/13), 진행 중 — 브랜치 `feature/13-tmdb-episode-metadata`)
+- Supabase 프로젝트 생성, `supabase/schema.sql`/`supabase/seed.sql` 작성 및 적용, `src/lib/supabaseClient.ts` 연동까지 완료 (이슈 [#14](https://github.com/daaoooy/mcu-watch-list/issues/14)). `titles` 63개·`episodes` 167개 삽입 확인
+- 로그인/체크리스트 UI 등 실제 기능 코드는 **아직 작성 전** — 다음 작업은 새 이슈로 로그인 기능부터 진행 예정
 - 이번 세션에서 `CLAUDE.md`와 문서 작업 컨벤션(`src/docs/` + 템플릿)을 확정하고 이 문서를 최초 작성함
 
 <br/><br/>
@@ -148,6 +149,9 @@ mcu-watch-list/
 
 ## 수정 히스토리
 
+- 2026-08-02 23:20 — 이슈 #14(Supabase 스키마 적용, supabaseClient.ts) 완료 반영. 다음은 로그인 기능을 새 이슈로 진행 예정
+- 2026-08-02 23:05 — 현재 진행 상황을 DB 스키마 설계 완료, TMDB 수집 스크립트 확장(이슈 #13, 진행 중), Supabase 프로젝트 생성 및 연동 이슈 분리(#14, 시작 전) 기준으로 갱신
+- 2026-08-02 22:35 — DB 스키마 논의가 구체화되어 [database-schema.md](./database-schema.md)로 분리 정리됨에 따라, 이 문서의 "DB 스키마 (계획)" 섹션을 새 문서로 안내하도록 정리
 - 2026-08-01 15:30 — TMDB API 연동(영화/드라마 목록 수집 스크립트, 임시 미리보기 화면) 진행 상황 반영, 관련 문서로 [tmdb-integration.md](./tmdb-integration.md) 추가 (이슈 #9)
 - 2026-07-31 19:00 — 레포/폴더 이름을 marvel-checklist에서 mcu-watch-list로 변경함에 따라 문서 내 폴더 구조 다이어그램 경로와 과거 이슈 링크 URL 갱신
 - 2026-07-31 18:45 — 웹사이트 타이틀을 "MCU Watch List"로, 파비콘을 체크마크(마블 레드) 아이콘으로 결정 및 적용 (이슈 #7, 브랜치 `style/7-title-favicon`)

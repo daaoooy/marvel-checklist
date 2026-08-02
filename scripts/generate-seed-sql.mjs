@@ -1,0 +1,136 @@
+// public/tmdb-titles.json, public/tmdb-episodes.json을 supabase/seed.sql(INSERT문)로 변환한다.
+// tmdb:fetch로 데이터를 새로 받을 때마다 다시 실행해서 seed.sql을 갱신한다.
+// 실행: pnpm db:generate-seed
+import { readFile, writeFile } from 'node:fs/promises';
+
+function sqlValue(value) {
+  if (value === null || value === undefined) return 'null';
+  if (typeof value === 'number') return String(value);
+  return `'${String(value).replace(/'/g, "''")}'`;
+}
+
+function sqlDate(value) {
+  if (value === null || value === undefined) return 'null';
+  return `'${value}'::date`;
+}
+
+function buildTitlesInsert(titles) {
+  const columns = [
+    'tmdb_id',
+    'type',
+    'name_ko',
+    'name_en',
+    'overview_ko',
+    'overview_en',
+    'release_date',
+    'poster_path',
+    'backdrop_path',
+    'runtime',
+    'status',
+  ];
+
+  const rows = titles.map((title) => {
+    const values = columns.map((column) =>
+      column === 'release_date' ? sqlDate(title[column]) : sqlValue(title[column]),
+    );
+    return `  (${values.join(', ')})`;
+  });
+
+  const updateSet = columns
+    .filter((column) => column !== 'tmdb_id')
+    .map((column) => `  ${column} = excluded.${column}`)
+    .join(',\n');
+
+  return `insert into public.titles (${columns.join(', ')})
+values
+${rows.join(',\n')}
+on conflict (tmdb_id) do update set
+${updateSet};
+`;
+}
+
+function buildEpisodesInsert(episodes) {
+  // [scripts/fetch-tmdb-titles.mjs가 쓰는 JSON 필드명, VALUES()에서 쓸 별칭]
+  // 에피소드 자체의 TMDB id는 JSON에서 tmdb_id로 저장되지만(titles.tmdb_id와 동일한 이름 규칙),
+  // DB 컬럼명은 titles.tmdb_id와 헷갈리지 않도록 tmdb_episode_id로 둔다.
+  const fields = [
+    ['tmdb_id', 'tmdb_episode_id'],
+    ['series_tmdb_id', 'series_tmdb_id'],
+    ['season_number', 'season_number'],
+    ['episode_number', 'episode_number'],
+    ['name_ko', 'name_ko'],
+    ['name_en', 'name_en'],
+    ['overview_ko', 'overview_ko'],
+    ['overview_en', 'overview_en'],
+    ['air_date', 'air_date'],
+    ['still_path', 'still_path'],
+    ['runtime', 'runtime'],
+  ];
+  const valueColumns = fields.map(([, sqlAlias]) => sqlAlias);
+
+  const rows = episodes.map((episode) => {
+    const values = fields.map(([jsonKey, sqlAlias]) =>
+      sqlAlias === 'air_date' ? sqlDate(episode[jsonKey]) : sqlValue(episode[jsonKey]),
+    );
+    return `  (${values.join(', ')})`;
+  });
+
+  const targetColumns = [
+    'title_id',
+    'tmdb_episode_id',
+    'season_number',
+    'episode_number',
+    'name_ko',
+    'name_en',
+    'overview_ko',
+    'overview_en',
+    'air_date',
+    'still_path',
+    'runtime',
+  ];
+
+  const updateSet = targetColumns
+    .filter((column) => column !== 'tmdb_episode_id')
+    .map((column) => `  ${column} = excluded.${column}`)
+    .join(',\n');
+
+  return `insert into public.episodes (${targetColumns.join(', ')})
+select
+  t.id,
+  v.tmdb_episode_id,
+  v.season_number,
+  v.episode_number,
+  v.name_ko,
+  v.name_en,
+  v.overview_ko,
+  v.overview_en,
+  v.air_date,
+  v.still_path,
+  v.runtime
+from (values
+${rows.join(',\n')}
+) as v(${valueColumns.join(', ')})
+join public.titles t on t.tmdb_id = v.series_tmdb_id
+on conflict (tmdb_episode_id) do update set
+${updateSet};
+`;
+}
+
+const titles = JSON.parse(await readFile(new URL('../public/tmdb-titles.json', import.meta.url)));
+const episodes = JSON.parse(
+  await readFile(new URL('../public/tmdb-episodes.json', import.meta.url)),
+);
+
+const sql = `-- TMDB 수집 데이터(public/tmdb-titles.json, public/tmdb-episodes.json)로부터 자동 생성됨.
+-- 직접 수정하지 말고, TMDB 데이터를 다시 받은 뒤 \`pnpm db:generate-seed\`로 재생성할 것.
+-- 실행 순서: supabase/schema.sql을 먼저 실행한 뒤, 이 파일을 실행해야 함 (titles가 있어야 episodes를 연결 가능).
+
+${buildTitlesInsert(titles)}
+${buildEpisodesInsert(episodes)}`;
+
+const outputPath = new URL('../supabase/seed.sql', import.meta.url);
+await writeFile(outputPath, sql, 'utf-8');
+
+console.log(
+  `titles ${titles.length}개, episodes ${episodes.length}개 → ${outputPath.pathname} 에 저장 완료`,
+);
