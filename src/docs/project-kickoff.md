@@ -2,9 +2,9 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 16:15
-> - 최종 업데이트: 2026-08-01 15:30
+> - 최종 업데이트: 2026-08-02 22:35
 > - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
-> - 관련 문서: [git-workflow.md](./git-workflow.md), [tmdb-integration.md](./tmdb-integration.md)
+> - 관련 문서: [git-workflow.md](./git-workflow.md), [tmdb-integration.md](./tmdb-integration.md), [database-schema.md](./database-schema.md)
 
 <br/><br/>
 
@@ -83,9 +83,7 @@ mcu-watch-list/
 <br/>
 
 ### DB 스키마 (계획)
-- `titles`: id, name, type('movie'|'series'), phase, release_date, sort_order — 전체 공개 읽기, seed로만 채움
-- `user_checks`: user_id(auth.users 참조), title_id(titles 참조), checked, checked_at — RLS로 본인 row만 접근 가능
-- Seed 데이터: MCU Phase 1~6 영화 전체 + 디즈니+ 드라마(완다비전, 팔콘과 윈터솔져, 로키 S1/S2, 왓 이프, 호크아이, 문나이트, 미즈마블, 쉬헐크, 시크릿 인베이전, 에코, 아가사 올 얼롱, 데어데블: 본 어게인 등)를 공개일 순으로 삽입
+초기 계획은 `titles` + `user_checks` 단순 2테이블이었으나, 에피소드 단위 체크·재시청 기록·평가/코멘트·시청 순서 안내 등 요구사항이 늘어나며 테이블 구조가 구체화됨. 최신 스키마는 [database-schema.md](./database-schema.md) 참고 (이 섹션은 더 이상 최신 상태 아님).
 
 <br/>
 
@@ -148,6 +146,7 @@ mcu-watch-list/
 
 ## 수정 히스토리
 
+- 2026-08-02 22:35 — DB 스키마 논의가 구체화되어 [database-schema.md](./database-schema.md)로 분리 정리됨에 따라, 이 문서의 "DB 스키마 (계획)" 섹션을 새 문서로 안내하도록 정리
 - 2026-08-01 15:30 — TMDB API 연동(영화/드라마 목록 수집 스크립트, 임시 미리보기 화면) 진행 상황 반영, 관련 문서로 [tmdb-integration.md](./tmdb-integration.md) 추가 (이슈 #9)
 - 2026-07-31 19:00 — 레포/폴더 이름을 marvel-checklist에서 mcu-watch-list로 변경함에 따라 문서 내 폴더 구조 다이어그램 경로와 과거 이슈 링크 URL 갱신
 - 2026-07-31 18:45 — 웹사이트 타이틀을 "MCU Watch List"로, 파비콘을 체크마크(마블 레드) 아이콘으로 결정 및 적용 (이슈 #7, 브랜치 `style/7-title-favicon`)

@@ -1,0 +1,150 @@
+# 데이터베이스 스키마
+
+> ### 문서 개요
+> - 작성 시작: 2026-08-02 22:02
+> - 최종 업데이트: 2026-08-02 22:36
+> - 핵심 내용 한줄 요약: Supabase(Postgres) 테이블 구조와 시청 체크·재시청 기록·평가/코멘트 설계 결정 사항 정리
+> - 관련 문서: [project-kickoff.md](./project-kickoff.md), [tmdb-integration.md](./tmdb-integration.md)
+
+<br/><br/>
+
+## 배경
+
+TMDB 연동으로 콘텐츠 목록(영화/드라마) 수집은 완료된 상태. 이 데이터를 저장하고, 사용자별 시청 여부를 기록할 Supabase 테이블 구조를 확정하기 위해 논의함.
+
+논의 중 다음 요구사항이 추가로 나옴:
+- 드라마는 시리즈 전체가 아니라 **에피소드 단위**로 체크하고 싶음
+- 재시청(마블 시리즈 재정주행)을 하는 경우가 있어서, 체크 해제 시 이전 시청 이력이 사라지면 안 됨
+- 재시청마다 새로운 평가/코멘트를 남기고 싶음 (필수는 아님)
+
+<br/><br/>
+
+## 테이블 구조
+
+### titles
+
+영화 + 드라마 시리즈 상위 목록. TMDB에서 수집한 seed data (`scripts/fetch-tmdb-titles.mjs` 결과물).
+
+| 컬럼 | 타입 | 설명 |
+| --- | --- | --- |
+| `id` | uuid, PK | |
+| `tmdb_id` | int, unique | TMDB 원본 ID |
+| `type` | text (`movie` \| `series`) | |
+| `name` | text | |
+| `release_date` | date | |
+| `poster_path` | text, nullable | |
+| `overview` | text, nullable | 줄거리. TMDB에서 수집 |
+| `backdrop_path` | text, nullable | 상세 화면용 와이드 배경 이미지. TMDB에서 수집 |
+| `runtime` | int, nullable | 영화 러닝타임(분). 드라마는 `episodes.runtime` 합산으로 계산하므로 여기엔 없음 |
+| `status` | text, nullable | TMDB `status` 값(`Released`/`Upcoming` 등). 미개봉 작품 구분 표시용 |
+| `phase` | int, nullable | MCU Phase 1~6. 페이즈별 그룹핑 UI용. TMDB에 없는 데이터라 `timeline_order`와 함께 직접 큐레이션 |
+
+<br/>
+
+### episodes
+
+`type = 'series'`인 title에 속한 에피소드. 영화는 해당 없음. 아직 수집 스크립트에서 시즌/에피소드 목록을 가져오지 않아서, `episodes` 시딩 전에 `scripts/fetch-tmdb-titles.mjs`를 TMDB TV season/episode API까지 확장하는 작업이 선행되어야 함.
+
+| 컬럼 | 타입 | 설명 |
+| --- | --- | --- |
+| `id` | uuid, PK | |
+| `title_id` | uuid, FK → `titles.id` | |
+| `tmdb_episode_id` | int | |
+| `season_number` | int | |
+| `episode_number` | int | |
+| `name` | text | |
+| `air_date` | date, nullable | |
+| `overview` | text, nullable | 줄거리. TMDB에서 수집 |
+| `still_path` | text, nullable | 에피소드 썸네일 이미지. TMDB에서 수집 |
+| `runtime` | int, nullable | 에피소드 러닝타임(분) |
+
+<br/>
+
+### titles (감상 순서 컬럼 추가)
+
+시청 순서 안내(개봉순/내용순, "다음 볼 작품" 추천) 기능을 위해 `titles`에 컬럼 하나 추가.
+
+| 컬럼 | 타입 | 설명 |
+| --- | --- | --- |
+| `timeline_order` | int, nullable | MCU 인유니버스 타임라인(내용) 순서. TMDB에 없는 데이터라 직접 큐레이션해서 채움 |
+
+개봉순은 기존 `release_date`로 바로 정렬 가능해서 별도 컬럼 불필요.
+
+"다음 볼 작품" 추천은 개봉순/내용순 두 기준을 동시에 계산해서 보여줌 (둘이 다를 수 있음 — MCU 특성상 개봉순과 내용순이 자주 어긋남):
+- 개봉순 다음 = `release_date` 정렬에서, 체크된 작품 중 가장 늦은 `release_date` 다음의 미체크 작품
+- 내용순 다음 = `timeline_order` 정렬에서, 체크된 작품 중 가장 큰 `timeline_order` 다음의 미체크 작품
+
+<br/><br/>
+
+### movie_watch_status / episode_watch_status
+
+체크박스 on/off 상태만 담당하는 테이블. 시청 이력(로그)과는 완전히 분리되어 있고, 체크 해제해도 로그 테이블에는 영향을 주지 않음.
+
+| 컬럼 | 타입 | 설명 |
+| --- | --- | --- |
+| `user_id` | uuid, FK → `auth.users.id` | |
+| `title_id` / `episode_id` | uuid, FK | movie는 `titles.id`, episode는 `episodes.id` |
+| `watched` | boolean, default false | |
+| `updated_at` | timestamptz | |
+
+PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
+
+<br/>
+
+### movie_watch_log / episode_watch_log
+
+시청 이력 로그. append-only에 가까운 테이블로, 아래 두 시점에만 새 row가 생성됨:
+1. 체크박스를 처음 켤 때 (`watched: false → true`)
+2. "다시 봤어요" 버튼을 누를 때 (재시청 기록 추가)
+
+체크 해제는 `*_watch_status.watched`만 false로 바꾸고 로그는 건드리지 않음 — 재정주행 시 이전 시청 이력이 사라지지 않도록 하기 위함. `rating`/`comment`는 각 시청 시점마다 선택적으로 남길 수 있어서, 재시청 때마다 다른 평가/감상을 기록할 수 있음.
+
+| 컬럼 | 타입 | 설명 |
+| --- | --- | --- |
+| `id` | uuid, PK | |
+| `user_id` | uuid, FK → `auth.users.id` | |
+| `title_id` / `episode_id` | uuid, FK | |
+| `watched_at` | timestamptz, default now() | |
+| `rating` | smallint, nullable | 필수 아님 |
+| `comment` | text, nullable | 필수 아님 |
+
+시청 횟수는 별도 컬럼 없이 `COUNT(*) WHERE user_id = ? AND title_id = ?`로 계산.
+
+<br/><br/>
+
+## 부가 기능 (승인됨)
+
+체크리스트 기본 기능 위에 추가하기로 한 기능들. 대부분 기존 테이블 데이터로 계산 가능하고, 스키마 변경은 `titles.phase` 컬럼 하나뿐.
+
+| 기능 | 데이터 소스 | 비고 |
+| --- | --- | --- |
+| 진행률 표시 | `*_watch_status`에서 `watched = true` count / 전체 count | 전체 기준, 페이즈 기준 둘 다 같은 방식으로 계산 |
+| 페이즈별 그룹핑 | `titles.phase` | 목록을 Phase 1~6 섹션으로 렌더링 |
+| 필터 (안 본 것만/영화만/드라마만) | `*_watch_status.watched`, `titles.type` | 프론트 상태값, 스키마 변경 없음 |
+| 재시청 배지 ("N회 시청") | `*_watch_log` count | 이미 계획된 로그 테이블 그대로 활용 |
+| 감상 모아보기 | `*_watch_log`의 `rating`/`comment`를 `watched_at` 기준 정렬 | 별도 화면에서 시간순 리스트로 표시 |
+
+<br/><br/>
+
+## RLS 정책 방향
+
+- `titles`, `episodes`: 전체 공개 읽기 허용, 쓰기는 막음 (seed data는 서비스 롤로만 적재)
+- `*_watch_status`, `*_watch_log`: 본인 행만 select/insert/update/delete 가능 (`auth.uid() = user_id`)
+
+<br/><br/>
+
+## 남은 작업
+
+- `scripts/fetch-tmdb-titles.mjs`를 시즌/에피소드까지 수집하도록 확장 (episodes 시딩 전제 조건)
+- MCU 내용(타임라인) 순서 및 페이즈 큐레이션 — `timeline_order`, `phase` 값 초안 작성 후 사용자 검토
+- 위 구조를 `supabase/schema.sql`로 작성 (테이블 + RLS + seed)
+- Supabase 프로젝트 생성 후 스키마 적용
+
+<br/><br/>
+
+## 수정 히스토리
+
+- 2026-08-02 22:36 — TMDB 추가 메타데이터 필드(`overview`, `backdrop_path`, `runtime`, `status`, 에피소드 `still_path`) 반영. 수집 작업은 이슈 [#13](https://github.com/daaoooy/mcu-watch-list/issues/13)에서 진행
+- 2026-08-02 22:35 — 부가 기능(진행률 표시, 페이즈별 그룹핑, 필터, 재시청 배지, 감상 모아보기) 승인 및 반영. `titles.phase` 컬럼 추가
+- 2026-08-02 22:20 — `titles.timeline_order` 컬럼 추가 (개봉순/내용순 정렬 및 "다음 볼 작품" 이중 추천 기능 지원)
+- 2026-08-02 22:02 — 문서 최초 작성. titles/episodes/watch_status/watch_log 테이블 구조와 재시청·평가 기록 설계 결정 정리
