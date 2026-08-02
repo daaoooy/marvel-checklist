@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-08-02 22:02
-> - 최종 업데이트: 2026-08-02 22:36
+> - 최종 업데이트: 2026-08-02 23:20
 > - 핵심 내용 한줄 요약: Supabase(Postgres) 테이블 구조와 시청 체크·재시청 기록·평가/코멘트 설계 결정 사항 정리
 > - 관련 문서: [project-kickoff.md](./project-kickoff.md), [tmdb-integration.md](./tmdb-integration.md)
 
@@ -30,10 +30,12 @@ TMDB 연동으로 콘텐츠 목록(영화/드라마) 수집은 완료된 상태.
 | `id` | uuid, PK | |
 | `tmdb_id` | int, unique | TMDB 원본 ID |
 | `type` | text (`movie` \| `series`) | |
-| `name` | text | |
+| `name_ko` | text, nullable | 한국어 제목. 아직 번역이 없는 최신/미개봉 작품은 null (다크모드처럼 사용자가 언어를 전환하는 UI에서, 화면 표시 시 `name_en`으로 대체) |
+| `name_en` | text | 영어 제목 |
 | `release_date` | date | |
 | `poster_path` | text, nullable | |
-| `overview` | text, nullable | 줄거리. TMDB에서 수집 |
+| `overview_ko` | text, nullable | 한국어 줄거리. 번역 없으면 null |
+| `overview_en` | text, nullable | 영어 줄거리 |
 | `backdrop_path` | text, nullable | 상세 화면용 와이드 배경 이미지. TMDB에서 수집 |
 | `runtime` | int, nullable | 영화 러닝타임(분). 드라마는 `episodes.runtime` 합산으로 계산하므로 여기엔 없음 |
 | `status` | text, nullable | TMDB `status` 값(`Released`/`Upcoming` 등). 미개봉 작품 구분 표시용 |
@@ -43,7 +45,7 @@ TMDB 연동으로 콘텐츠 목록(영화/드라마) 수집은 완료된 상태.
 
 ### episodes
 
-`type = 'series'`인 title에 속한 에피소드. 영화는 해당 없음. 아직 수집 스크립트에서 시즌/에피소드 목록을 가져오지 않아서, `episodes` 시딩 전에 `scripts/fetch-tmdb-titles.mjs`를 TMDB TV season/episode API까지 확장하는 작업이 선행되어야 함.
+`type = 'series'`인 title에 속한 에피소드. 영화는 해당 없음.
 
 | 컬럼 | 타입 | 설명 |
 | --- | --- | --- |
@@ -52,9 +54,11 @@ TMDB 연동으로 콘텐츠 목록(영화/드라마) 수집은 완료된 상태.
 | `tmdb_episode_id` | int | |
 | `season_number` | int | |
 | `episode_number` | int | |
-| `name` | text | |
+| `name_ko` | text, nullable | 번역 없으면 null → 화면에서 `name_en`으로 대체 |
+| `name_en` | text | |
 | `air_date` | date, nullable | |
-| `overview` | text, nullable | 줄거리. TMDB에서 수집 |
+| `overview_ko` | text, nullable | 번역 없으면 null |
+| `overview_en` | text, nullable | |
 | `still_path` | text, nullable | 에피소드 썸네일 이미지. TMDB에서 수집 |
 | `runtime` | int, nullable | 에피소드 러닝타임(분) |
 
@@ -123,6 +127,7 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 | 필터 (안 본 것만/영화만/드라마만) | `*_watch_status.watched`, `titles.type` | 프론트 상태값, 스키마 변경 없음 |
 | 재시청 배지 ("N회 시청") | `*_watch_log` count | 이미 계획된 로그 테이블 그대로 활용 |
 | 감상 모아보기 | `*_watch_log`의 `rating`/`comment`를 `watched_at` 기준 정렬 | 별도 화면에서 시간순 리스트로 표시 |
+| 언어 전환 (한국어/영어) | `titles`/`episodes`의 `name_ko`/`name_en`, `overview_ko`/`overview_en` | 다크모드처럼 사용자가 화면에서 언어를 토글. 선택한 언어 값이 비어있으면(번역 미완료) 반대 언어로 대체 표시 |
 
 <br/><br/>
 
@@ -135,15 +140,17 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 
 ## 남은 작업
 
-- `scripts/fetch-tmdb-titles.mjs`를 시즌/에피소드까지 수집하도록 확장 (episodes 시딩 전제 조건)
-- MCU 내용(타임라인) 순서 및 페이즈 큐레이션 — `timeline_order`, `phase` 값 초안 작성 후 사용자 검토
-- 위 구조를 `supabase/schema.sql`로 작성 (테이블 + RLS + seed)
-- Supabase 프로젝트 생성 후 스키마 적용
+- MCU 내용(타임라인) 순서 및 페이즈 큐레이션 — `timeline_order`, `phase` 값 초안 작성 후 사용자 검토 (nullable이라 급하지 않음)
+- 로그인/체크리스트 UI 등 실제 기능 구현 (다음 이슈)
+
+이슈 [#14](https://github.com/daaoooy/mcu-watch-list/issues/14)는 완료: `supabase/schema.sql`(테이블 + RLS) 작성, `supabase/seed.sql`(seed 데이터, `pnpm db:generate-seed`로 생성) 작성, Supabase SQL Editor에서 둘 다 실행, `src/lib/supabaseClient.ts` 작성. `titles` 63개·`episodes` 167개 삽입 및 RLS 동작(anon 쓰기 차단)까지 anon key로 조회해서 확인함.
 
 <br/><br/>
 
 ## 수정 히스토리
 
+- 2026-08-02 23:20 — 이슈 #14(schema.sql/seed.sql 작성, Supabase 적용, supabaseClient.ts) 완료. 실제 프로젝트에 삽입된 데이터와 RLS 정책을 anon key로 조회해서 검증
+- 2026-08-02 22:40 — `titles`/`episodes`의 `name`/`overview`를 `name_ko`/`name_en`, `overview_ko`/`overview_en`으로 분리. 다크모드 토글처럼 화면에서 한국어/영어를 전환할 수 있게 하기 위함 (이슈 [#13](https://github.com/daaoooy/mcu-watch-list/issues/13))
 - 2026-08-02 22:36 — TMDB 추가 메타데이터 필드(`overview`, `backdrop_path`, `runtime`, `status`, 에피소드 `still_path`) 반영. 수집 작업은 이슈 [#13](https://github.com/daaoooy/mcu-watch-list/issues/13)에서 진행
 - 2026-08-02 22:35 — 부가 기능(진행률 표시, 페이즈별 그룹핑, 필터, 재시청 배지, 감상 모아보기) 승인 및 반영. `titles.phase` 컬럼 추가
 - 2026-08-02 22:20 — `titles.timeline_order` 컬럼 추가 (개봉순/내용순 정렬 및 "다음 볼 작품" 이중 추천 기능 지원)

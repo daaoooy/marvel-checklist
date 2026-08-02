@@ -2,9 +2,9 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-08-01 14:00
-> - 최종 업데이트: 2026-08-01 15:30
-> - 핵심 내용 한줄 요약: TMDB API로 MCU 영화/디즈니+ 드라마 목록을 수집하는 로컬 스크립트를 만들고, 결과를 확인할 임시 미리보기 화면을 추가한 과정과 결정 사항 정리
-> - 관련 문서: [project-kickoff.md](./project-kickoff.md), [copyright-and-content-sourcing.md](./copyright-and-content-sourcing.md)
+> - 최종 업데이트: 2026-08-02 23:00
+> - 핵심 내용 한줄 요약: TMDB API로 MCU 영화/디즈니+ 드라마 목록을 수집하는 로컬 스크립트를 만들고, 이후 에피소드·상세 메타데이터·한국어/영어 병행 수집까지 확장한 과정과 결정 사항 정리
+> - 관련 문서: [project-kickoff.md](./project-kickoff.md), [copyright-and-content-sourcing.md](./copyright-and-content-sourcing.md), [database-schema.md](./database-schema.md)
 
 <br/><br/>
 
@@ -73,6 +73,42 @@ Node 22 환경이라 `node --env-file=.env.local`로 dotenv 없이 바로 환경
 
 <br/><br/>
 
+## 수집 범위 확장: 에피소드·상세 메타데이터·다국어 (이슈 #13)
+
+`database-schema.md` 설계 과정에서 에피소드 단위 체크, 개봉순/내용순 안내, 진행률·필터 등 부가 기능이 정해지면서, 처음엔 제목/포스터/개봉일만 담던 수집 스크립트로는 부족해져 `scripts/fetch-tmdb-titles.mjs`를 확장함.
+
+<br/>
+
+### 드라마 시즌/에피소드 수집
+
+`titles`(시리즈 자체)만 있던 걸 `/tv/{id}` 상세에서 시즌 목록을 받아온 뒤, 시즌별로 `/tv/{id}/season/{n}`을 호출해 에피소드를 전부 수집하도록 확장. 결과는 `public/tmdb-episodes.json`에 별도 저장 (시리즈와의 연결은 `series_tmdb_id`).
+
+`season_number = 0`(TMDB에서 "Specials"로 분류하는 시즌, 예: WandaVision의 개그 릴/비하인드 영상)은 본편이 아니라서 수집 대상에서 제외.
+
+최종 결과: 드라마 19개에서 에피소드 **167개** 수집.
+
+<br/>
+
+### 상세 메타데이터 추가
+
+기존 `discover` 목록 API에는 없던 필드를 얻기 위해, 각 영화/드라마/에피소드마다 상세 API(`/movie/{id}`, `/tv/{id}`, `/tv/{id}/season/{n}`)를 추가로 호출하도록 변경:
+- `overview`(줄거리), `backdrop_path`(와이드 배경 이미지)
+- `runtime`(영화·에피소드 러닝타임 분 단위 — 드라마는 작품 단위 러닝타임이 의미 없어서 `null`, 에피소드별 값만 저장)
+- `status`(TMDB 진행 상태: `Released`/`Post Production`/`Planned` 등) — 아직 개봉 안 한 작품을 화면에서 "미개봉"으로 구분 표시하는 데 사용 예정
+
+<br/>
+
+### 한국어/영어 병행 수집 (다크모드 토글처럼 언어 전환)
+
+처음엔 `language=ko-KR`로 요청하고 번역이 없으면 영어로 대체하는 방식(한국어 우선 병합)으로 구현했었으나, "다크모드/라이트모드처럼 사용자가 화면에서 언어 자체를 전환할 수 있게 하자"는 방향으로 바뀌면서 설계를 변경함.
+
+- `name`/`overview`를 하나로 합치지 않고, `name_ko`/`name_en`, `overview_ko`/`overview_en`로 **각각 따로** 저장 (영화·드라마·에피소드 전부 동일)
+- 모든 상세 API 호출을 ko-KR/en-US 두 번씩 요청(`fetchBilingual`)해서 두 언어를 동시에 수집
+- 아직 한국어 번역이 없는 항목(주로 미개봉작 — Vision Quest, Avengers: Doomsday, Avengers: Secret Wars, Black Panther 3)은 `name_ko`/`overview_ko`가 `null`로 저장됨. **화면에서 표시할 때** 값이 없으면 반대 언어로 대체하는 방식으로 처리 (수집 시점이 아니라 렌더링 시점의 폴백)
+- 검증 겸, 임시 미리보기 화면(`TmdbTitlesPreview.tsx`)에 한국어/English 토글 버튼을 추가해서 실제 브라우저에서 전환 동작을 확인함 (Playwright로 헤드리스 브라우저 구동 후 스크린샷으로 확인 — 한국어 기본값 → English 전환 → 한국어 복귀까지 정상 동작, 콘솔 에러 없음)
+
+<br/><br/>
+
 ## 코드 구조 관련 추가 결정
 
 작업 중 절대경로 import 필요성이 나와서 `@` 별칭을 도입함 — `vite.config.ts`(`resolve.alias`), `tsconfig.app.json`(`paths`)에 `@` → `src/` 매핑 추가. `CLAUDE.md`의 "코드 구조" 섹션에도 규칙으로 반영 (`../../../lib/...` 대신 `@/lib/...` 사용).
@@ -81,12 +117,14 @@ Node 22 환경이라 `node --env-file=.env.local`로 dotenv 없이 바로 환경
 
 ## 남은 작업
 
-- Supabase `titles` 테이블 스키마 확정 (phase 컬럼값 산정 방식 등) 및 `public/tmdb-titles.json`을 seed 데이터로 변환
-- 목록에 등장한 낯선 최근 작품(예: The Punisher: One Last Kill, Black Panther 3)이 실제 확정 프로젝트인지 확인
-- Supabase 프로젝트 생성 및 실제 로그인/체크리스트 기능 구현
+- MCU 내용(타임라인) 순서 및 페이즈 큐레이션 — `timeline_order`, `phase` 값 초안 작성 (TMDB에 없는 데이터라 직접 큐레이션 필요, `database-schema.md` 참고)
+- 목록에 등장한 낯선 최근 작품(예: Vision Quest)이 실제 확정 프로젝트인지 확인
+- `supabase/schema.sql` 작성 및 이 데이터를 seed로 변환, Supabase 프로젝트에 적용 (이슈 [#14](https://github.com/daaoooy/mcu-watch-list/issues/14))
+- 실제 체크리스트 UI에도 언어 토글 반영 (지금은 임시 미리보기 화면에만 있음)
 
 <br/><br/>
 
 ## 수정 히스토리
 
+- 2026-08-02 23:00 — 시즌/에피소드 수집, 상세 메타데이터(overview/backdrop_path/runtime/status), 한국어·영어 병행 수집(다크모드 토글 방식) 반영. 미리보기 화면에 언어 토글 추가 및 브라우저 동작 확인 (이슈 [#13](https://github.com/daaoooy/mcu-watch-list/issues/13))
 - 2026-08-01 15:30 — 문서 최초 작성. TMDB API 키 발급/관리, 데이터 수집 방식(로컬 스크립트 + discover API), 필터링 기준, 미리보기 화면, 절대경로 별칭 도입까지 정리
