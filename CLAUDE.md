@@ -8,10 +8,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 마블 체크리스트: MCU 극장판 영화 + 디즈니+ 드라마 시리즈의 시청 여부를 체크할 수 있는 단일 레포 웹사이트. 복잡한 백엔드 없이 BaaS(Supabase)로 인증과 데이터 저장을 처리한다. 사이드 프로젝트이므로 과설계를 피하고 단순하게 유지한다. Vercel로 배포해 본인 외 다른 사람들도 사용할 수 있게 공개할 계획이며, 수익화 목적은 없다 — 저작권/상표 관련 검토는 `src/docs/copyright-and-content-sourcing.md` 참고.
 
+**핵심 기능** (상세 근거는 `src/docs/database-schema.md` 참고)
+- 영화 + 드라마(에피소드 단위) 시청 체크
+- 재시청 기록 — 몇 번 봤는지, 시청할 때마다 평점/코멘트(선택) 남기기
+- 진행률 표시, 페이즈별 그룹핑, 필터(안 본 것만/영화만/드라마만)
+- 개봉순/내용순 정렬 + "다음 볼 작품" 추천
+- 한국어/영어 언어 전환
+
 **확정된 기술 스택**
 - 프론트엔드: React + Vite + TypeScript
 - 백엔드: Supabase (Postgres DB + Auth), 별도 서버 코드 없음
-- 인증: Supabase Auth 이메일 매직링크 (비밀번호 없음)
+- 인증: Supabase Auth. 기본은 아이디 + 비밀번호 + 이름 (`src/features/auth/components/Login.tsx`) — 아이디를 실제 발송되지 않는 가짜 이메일(`{아이디}@mcu-watch-list.dev`)로 변환해 Supabase의 이메일/비밀번호 인증을 그대로 사용, 이메일 발송이 없어 도메인/SMTP 설정과 무관하게 바로 동작. 매직링크(이메일 링크 클릭 시 자동 로그인)를 보조 로그인 수단으로 병행 지원 — 단, 로그인 시도 기기와 메일 확인 기기가 다르면 시도한 기기는 로그인되지 않는 한계가 있음(감수하고 유지). OTP 코드 직접 입력 방식은 Custom SMTP+도메인 인증이 필요해 제외. 카카오 로그인도 시도했으나 원인 미확인 `KOE205` 에러가 계속 발생해 보류 (동의항목 설정 문제는 아닌 것으로 확인됨) (상세 경위는 `src/docs/authentication.md` 참고)
 - 콘텐츠 범위: MCU 극장판 영화 + 디즈니+ 드라마 시리즈
 - 스타일링: Tailwind CSS (`@tailwindcss/vite` 플러그인 사용, CSS-first 설정 — `src/index.css`에 `@import "tailwindcss";`). 기존 CSS 커스텀 프로퍼티(`--accent`, `--bg` 등)는 그대로 유지하고 레이아웃/스페이싱은 Tailwind 유틸리티 클래스로 작성한다.
 - 폰트: SUIT (가변 폰트, `public/fonts/SUIT-Variable.woff2`). `src/index.css`에 `@font-face` 선언, `--sans`/`--heading` 변수에 최우선으로 지정
@@ -37,10 +44,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```
-pnpm dev       # 개발 서버 실행
-pnpm build     # tsc -b && vite build
-pnpm lint      # oxlint
-pnpm preview   # 빌드 결과 미리보기
+pnpm dev              # 개발 서버 실행
+pnpm build            # tsc -b && vite build
+pnpm lint             # oxlint
+pnpm preview          # 빌드 결과 미리보기
+pnpm tmdb:fetch       # TMDB에서 영화/드라마/에피소드 목록 재수집 → public/tmdb-titles.json, public/tmdb-episodes.json
+pnpm db:generate-seed # 위 JSON을 supabase/seed.sql(INSERT문)로 재생성
 ```
 
 패키지 매니저는 pnpm을 사용한다 (npm/yarn 사용 금지, lockfile은 `pnpm-lock.yaml`만 유지).
@@ -52,6 +61,8 @@ pnpm preview   # 빌드 결과 미리보기
 ## Repo 상태 관련 참고
 
 Supabase 프로젝트(DB, Auth)는 사용자가 직접 supabase.com에서 생성하고 URL/anon key를 `.env`에 넣어야 한다 — Claude가 대신 생성할 수 없다.
+
+`supabase/schema.sql`, `supabase/seed.sql`은 자동 배포되지 않는다. 두 파일을 고치면 사용자가 Supabase 대시보드 SQL Editor에서 직접 실행해야 실제 DB에 반영된다 (순서: schema.sql 먼저, 그다음 seed.sql).
 
 <br/><br/>
 
@@ -146,6 +157,8 @@ Supabase 프로젝트(DB, Auth)는 사용자가 직접 supabase.com에서 생성
 ## 문서 작업 컨벤션 (중요)
 
 이 레포에서 논의/구상하는 모든 내용은 `src/docs/` 아래 마크다운 문서로 정리한다. 새 주제를 논의했거나 사용자가 "문서로 정리해줘"라고 요청하면, 지금까지의 논의·결정 사항을 아래 템플릿에 맞춰 `src/docs/`에 작성(또는 기존 문서 업데이트)한다.
+
+**`project-kickoff.md`에 다 몰아넣지 말 것.** 이 문서는 한 번 정해지면 잘 안 바뀌는 최초 결정(기술 스택, 폴더 구조, 협업 컨벤션 등)과, 기능별 진행 상황을 한두 줄 + 링크로 보여주는 대시보드 역할만 한다. 왔다갔다 결정이 바뀌거나, 디버깅하다 여러 시도 끝에 정착하는 등 논의가 길어질 걸로 보이는 주제(예: TMDB 연동, DB 스키마, 인증 방식)는 처음부터 주제 이름의 별도 문서(`src/docs/{주제}.md`)로 시작하고, `project-kickoff.md`에는 한 줄 요약 + 링크만 남긴다. 이미 킥오프 문서에 섞여 있다가 나중에 분량이 커진 게 발견되면 그때라도 분리한다 (DB 스키마 → `database-schema.md`, 인증 → `authentication.md` 분리가 실제 사례).
 
 ```
 # 문서 제목
