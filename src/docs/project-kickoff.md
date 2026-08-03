@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 16:15
-> - 최종 업데이트: 2026-08-03 20:30
+> - 최종 업데이트: 2026-08-03 22:30
 > - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
 > - 관련 문서: [git-workflow.md](./git-workflow.md), [tmdb-integration.md](./tmdb-integration.md), [database-schema.md](./database-schema.md), [authentication.md](./authentication.md), [known-issues.md](./known-issues.md)
 
@@ -120,6 +120,7 @@ mcu-watch-list/
 - 체크리스트 페이즈별 그룹핑 완료 (이슈 [#28](https://github.com/daaoooy/mcu-watch-list/issues/28))
 - 체크리스트 개봉순/내용순 정렬 완료 (이슈 [#30](https://github.com/daaoooy/mcu-watch-list/issues/30))
 - 다음 볼 작품 추천 완료 (이슈 [#32](https://github.com/daaoooy/mcu-watch-list/issues/32), 브랜치 `feature/32-next-recommendation`) — 부가 기능 3종(페이즈 그룹핑·정렬·추천) 전부 완료
+- 체크리스트 디자인 다듬기 + 반응형 완료 (이슈 [#34](https://github.com/daaoooy/mcu-watch-list/issues/34), 브랜치 `style/34-checklist-responsive-design`) — 원래 스코프(디자인/반응형)에 재시청 추천 버그 수정, 진행률 표시 개선, 제목 다국어 표시 변경, 다크모드 수동 전환, 설정 페이지(테마·이름변경·데이터초기화·회원탈퇴), 영화/드라마 상세 정보, 평점 0.1 단위화까지 포함해서 완료. 상세는 [database-schema.md](./database-schema.md) 참고
 - 이번 세션에서 `CLAUDE.md`와 문서 작업 컨벤션(`src/docs/` + 템플릿)을 확정하고 이 문서를 최초 작성함
 
 <br/><br/>
@@ -161,6 +162,7 @@ mcu-watch-list/
 
 ## 수정 히스토리
 
+- 2026-08-03 22:30 — 이슈 #34(디자인 다듬기+반응형, 및 스코프 확장분) 완료 반영
 - 2026-08-03 20:30 — [known-issues.md](./known-issues.md) 문서 신설 링크 추가 (다음 볼 작품 추천의 재시청/2회독 미지원 한계 기록)
 - 2026-08-03 02:40 — 이슈 #32(다음 볼 작품 추천) 완료 반영
 - 2026-08-03 02:30 — 이슈 #30(개봉순/내용순 정렬) 완료 반영
