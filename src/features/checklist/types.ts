@@ -1,11 +1,12 @@
-export type Language = 'ko' | 'en'
+// 한글 제목을 메인으로, 영어 제목은 (다르면) 작고 연하게 보조로 보여준다 — 언어 전환 토글 없이 항상 같이 표시.
+export function getNames(item: { name_ko: string | null; name_en: string }) {
+  const primary = item.name_ko ?? item.name_en
+  const secondary = item.name_ko && item.name_ko !== item.name_en ? item.name_en : null
+  return { primary, secondary }
+}
 
-export function getDisplayName(
-  item: { name_ko: string | null; name_en: string },
-  language: Language,
-) {
-  if (language === 'ko') return item.name_ko ?? item.name_en
-  return item.name_en
+export function getOverview(item: { overview_ko: string | null; overview_en: string | null }) {
+  return item.overview_ko ?? item.overview_en
 }
 
 export type Title = {
@@ -14,8 +15,13 @@ export type Title = {
   type: 'movie' | 'series'
   name_ko: string | null
   name_en: string
+  overview_ko: string | null
+  overview_en: string | null
   release_date: string
   poster_path: string | null
+  backdrop_path: string | null
+  runtime: number | null
+  status: string | null
   phase: number | null
   timeline_order: number | null
 }

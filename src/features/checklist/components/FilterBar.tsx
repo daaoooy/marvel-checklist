@@ -47,7 +47,7 @@ function FilterBar({
             : 'shrink-0 rounded-full border border-(--border) px-2.5 py-1'
         }
       >
-        안 본 것만 보기
+        안 본 거
       </button>
     </div>
   )

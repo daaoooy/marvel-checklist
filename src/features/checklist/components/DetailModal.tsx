@@ -1,0 +1,85 @@
+import { X } from "lucide-react";
+import { getTmdbBackdropUrl, getTmdbPosterUrl } from "@/lib/tmdb";
+import { getNames, getOverview, type Title } from "../types";
+
+const STATUS_LABEL_KO: Record<string, string> = {
+  Released: "개봉/방영 완료",
+  Ended: "완결",
+  "Returning Series": "방영 중",
+  "In Production": "제작 중",
+  Planned: "공개 예정",
+  Canceled: "취소됨",
+};
+
+function DetailModal({
+  title,
+  onClose,
+}: {
+  title: Title;
+  onClose: () => void;
+}) {
+  const { primary: name, secondary: nameEn } = getNames(title);
+  const overview = getOverview(title);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="flex max-h-[85vh] w-full max-w-sm flex-col overflow-hidden rounded-lg bg-(--bg) shadow-sm"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="relative shrink-0">
+          {title.backdrop_path ? (
+            <img
+              src={getTmdbBackdropUrl(title.backdrop_path)}
+              alt=""
+              className="h-40 w-full object-cover"
+            />
+          ) : (
+            <div className="h-40 w-full bg-(--border)" />
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="닫기"
+            className="absolute top-3 right-3 rounded-full bg-black/50 p-1 text-white"
+          >
+            <X size={18} />
+          </button>
+          {title.poster_path && (
+            <img
+              src={getTmdbPosterUrl(title.poster_path, "w500")}
+              alt={name}
+              className="absolute -bottom-8 left-6 h-24 w-16 rounded object-cover shadow-[var(--shadow)]"
+            />
+          )}
+        </div>
+
+        <div
+          className={`flex flex-col gap-3 overflow-y-auto p-6 ${title.poster_path ? "pt-11" : ""}`}
+        >
+          <div>
+            <h2 className="text-lg">{name}</h2>
+            {nameEn && <p className="text-sm opacity-50">{nameEn}</p>}
+          </div>
+
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs opacity-70">
+            <span>{title.type === "movie" ? "영화" : "드라마"}</span>
+            <span>{title.release_date}</span>
+            {title.runtime && <span>{title.runtime}분</span>}
+            {title.status && (
+              <span>{STATUS_LABEL_KO[title.status] ?? title.status}</span>
+            )}
+            {title.phase && <span>페이즈 {title.phase}</span>}
+          </div>
+
+          {overview && <p className="text-sm leading-relaxed">{overview}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default DetailModal;
