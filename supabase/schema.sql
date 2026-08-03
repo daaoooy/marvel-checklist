@@ -100,7 +100,7 @@ create table public.movie_watch_log (
   user_id uuid not null references auth.users (id) on delete cascade,
   title_id uuid not null references public.titles (id) on delete cascade,
   watched_at timestamptz not null default now(),
-  rating smallint,
+  rating numeric(2,1),
   comment text
 );
 
@@ -116,7 +116,7 @@ create table public.episode_watch_log (
   user_id uuid not null references auth.users (id) on delete cascade,
   episode_id uuid not null references public.episodes (id) on delete cascade,
   watched_at timestamptz not null default now(),
-  rating smallint,
+  rating numeric(2,1),
   comment text
 );
 
@@ -126,3 +126,22 @@ create policy "users manage own episode watch log"
   on public.episode_watch_log for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- ============================================================
+-- delete_user_account: 회원 탈퇴 (설정 페이지에서 호출)
+-- 별도 백엔드 없이(Supabase Auth Admin API는 서비스 롤 키가 필요해 클라이언트에서 직접 호출 불가)
+-- security definer로 auth.users에서 본인 행을 직접 삭제. watch_status/watch_log는
+-- 전부 auth.users를 on delete cascade로 참조하고 있어서 자동으로 같이 삭제된다.
+-- ============================================================
+create function public.delete_user_account()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+grant execute on function public.delete_user_account() to authenticated;

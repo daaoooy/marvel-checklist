@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { Settings } from 'lucide-react'
+import useSession from '@/features/auth/hooks/useSession'
+import SettingsModal from '@/features/settings/components/SettingsModal'
 import useChecklist, { type WatchLogEntry } from '../hooks/useChecklist'
-import { getNextUnwatched, type Language, type Title } from '../types'
+import { getNextUnwatched, type Title } from '../types'
 import ChecklistItem from './ChecklistItem'
+import DetailModal from './DetailModal'
 import FilterBar, { type TypeFilter } from './FilterBar'
-import LanguageToggle from './LanguageToggle'
 import NextUpCard from './NextUpCard'
 import ProgressBar from './ProgressBar'
 import RatingModal from './RatingModal'
@@ -13,14 +16,13 @@ import WatchHistoryModal from './WatchHistoryModal'
 type ActiveLog = { kind: 'movie' | 'episode'; id: string; name: string }
 type HistoryTarget = { kind: 'movie' | 'episode'; id: string; name: string; entries: WatchLogEntry[] }
 
-const LANGUAGE_STORAGE_KEY = 'mcu-watch-list:language'
-
-function loadStoredLanguage(): Language {
-  const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY)
-  return stored === 'en' ? 'en' : 'ko'
+type ChecklistProps = {
+  onLogout: () => void
 }
 
-function Checklist() {
+function Checklist({ onLogout }: ChecklistProps) {
+  const { session } = useSession()
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const {
     titles,
     episodesByTitleId,
@@ -29,6 +31,7 @@ function Checklist() {
     movieWatchCounts,
     episodeWatchCounts,
     lastWatchedTitleId,
+    recommendationAnchorTitleId,
     loading,
     recordMovieWatch,
     recordEpisodeWatch,
@@ -42,15 +45,10 @@ function Checklist() {
 
   const [activeLog, setActiveLog] = useState<ActiveLog | null>(null)
   const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null)
+  const [detailTarget, setDetailTarget] = useState<Title | null>(null)
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [unwatchedOnly, setUnwatchedOnly] = useState(false)
-  const [language, setLanguage] = useState<Language>(loadStoredLanguage)
   const [sortOrder, setSortOrder] = useState<SortOrder>('release')
-
-  function handleLanguageChange(next: Language) {
-    setLanguage(next)
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, next)
-  }
 
   if (loading) {
     return (
@@ -110,18 +108,21 @@ function Checklist() {
   }
 
   // 필터와 무관하게 전체 titles 기준으로 계산 (지금 어떤 필터를 보고 있든 추천은 항상 같아야 함).
-  // 가장 최근에 실제로 본 작품(lastWatchedTitleId)을 기준점으로 삼는다.
+  // "최근 본 작품"(화면 표시)과 "추천 기준점"은 다르다 — 기준점은 재시청으로 되돌아가면 안 되고
+  // 각 작품을 처음 봤을 때만 갱신된다 (recommendationAnchorTitleId, useChecklist 참고).
   const lastWatchedTitle = titles.find((title) => title.id === lastWatchedTitleId) ?? null
+  const recommendationAnchor =
+    titles.find((title) => title.id === recommendationAnchorTitleId) ?? null
   const releaseNext = getNextUnwatched(
     titles,
     (title) => title.release_date,
-    lastWatchedTitle?.release_date ?? null,
+    recommendationAnchor?.release_date ?? null,
     isFullyWatched,
   )
   const timelineNext = getNextUnwatched(
     titles,
     (title) => title.timeline_order,
-    lastWatchedTitle?.timeline_order ?? null,
+    recommendationAnchor?.timeline_order ?? null,
     isFullyWatched,
   )
 
@@ -153,33 +154,41 @@ function Checklist() {
   const watchedMovieCount = titles.filter(
     (title) => title.type === 'movie' && watchedMovies[title.id],
   ).length
+  const totalSeries = titles.filter((title) => title.type === 'series').length
+  const watchedSeriesCount = titles.filter(
+    (title) => title.type === 'series' && isFullyWatched(title),
+  ).length
   const allEpisodes = Object.values(episodesByTitleId).flat()
   const watchedEpisodeCount = allEpisodes.filter((episode) => watchedEpisodes[episode.id]).length
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-6">
-      <h1>MCU WATCH LIST</h1>
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-4 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <h1>MCU WATCH LIST</h1>
+        <button
+          type="button"
+          onClick={() => setSettingsOpen(true)}
+          aria-label="설정"
+          className="mt-2 shrink-0 text-(--text)"
+        >
+          <Settings size={20} />
+        </button>
+      </div>
       <ProgressBar
-        watched={watchedMovieCount + watchedEpisodeCount}
-        total={totalMovies + allEpisodes.length}
+        movies={{ watched: watchedMovieCount, total: totalMovies }}
+        series={{ watched: watchedSeriesCount, total: totalSeries }}
+        overall={{ watched: watchedMovieCount + watchedEpisodeCount, total: totalMovies + allEpisodes.length }}
       />
-      <NextUpCard
-        lastWatched={lastWatchedTitle}
-        releaseNext={releaseNext}
-        timelineNext={timelineNext}
-        language={language}
-      />
-      <div className="flex flex-wrap items-center gap-2">
+      <NextUpCard lastWatched={lastWatchedTitle} releaseNext={releaseNext} timelineNext={timelineNext} />
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
         <FilterBar
           typeFilter={typeFilter}
           onTypeFilterChange={setTypeFilter}
           unwatchedOnly={unwatchedOnly}
           onUnwatchedOnlyChange={setUnwatchedOnly}
         />
-        <span className="h-5 w-px bg-(--border)" />
+        <span className="h-5 w-px shrink-0 bg-(--border)" />
         <SortToggle sortOrder={sortOrder} onChange={setSortOrder} />
-        <span className="h-5 w-px bg-(--border)" />
-        <LanguageToggle language={language} onChange={handleLanguageChange} />
       </div>
       {filteredTitles.length === 0 && <p className="status">조건에 맞는 작품이 없어요</p>}
       {phaseKeys.map((phase) => (
@@ -190,11 +199,11 @@ function Checklist() {
               <ChecklistItem
                 key={title.id}
                 title={title}
-                language={language}
                 watched={!!watchedMovies[title.id]}
                 movieWatchCount={movieWatchCounts[title.id] ?? 0}
                 onRecordMovieWatch={handleRecordMovieWatch}
                 onOpenMovieHistory={handleOpenMovieHistory}
+                onOpenDetail={setDetailTarget}
                 episodes={episodesByTitleId[title.id] ?? []}
                 watchedEpisodes={watchedEpisodes}
                 episodeWatchCounts={episodeWatchCounts}
@@ -220,6 +229,16 @@ function Checklist() {
           entries={historyTarget.entries}
           onDelete={handleDeleteHistoryEntry}
           onClose={() => setHistoryTarget(null)}
+        />
+      )}
+
+      {detailTarget && <DetailModal title={detailTarget} onClose={() => setDetailTarget(null)} />}
+
+      {settingsOpen && session && (
+        <SettingsModal
+          session={session}
+          onClose={() => setSettingsOpen(false)}
+          onLogout={onLogout}
         />
       )}
     </div>

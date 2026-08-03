@@ -1,4 +1,3 @@
-import { LogOut } from "lucide-react";
 import "./App.css";
 import Checklist from "@/features/checklist/components/Checklist";
 import Login from "@/features/auth/components/Login";
@@ -20,18 +19,7 @@ function App() {
     return <Login />;
   }
 
-  return (
-    <div className="relative flex flex-1 flex-col">
-      <button
-        onClick={() => supabase.auth.signOut()}
-        className="absolute top-4 right-4 flex items-center gap-1 text-sm text-(--text)"
-      >
-        <LogOut size={16} />
-        로그아웃
-      </button>
-      <Checklist />
-    </div>
-  );
+  return <Checklist onLogout={() => supabase.auth.signOut()} />;
 }
 
 export default App;

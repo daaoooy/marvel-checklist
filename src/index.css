@@ -14,9 +14,10 @@
   --bg: #fff;
   --border: #e5e4e7;
   --code-bg: #f4f3ec;
-  --accent: #ed1d24;
-  --accent-bg: rgba(237, 29, 36, 0.1);
-  --accent-border: rgba(237, 29, 36, 0.5);
+  /* 라이트 모드에서는 원래 마블 레드(#ed1d24)가 너무 쨍해서, 톤 다운된 버건디를 accent로 사용 */
+  --accent: #a3282a;
+  --accent-bg: rgba(163, 40, 42, 0.1);
+  --accent-border: rgba(163, 40, 42, 0.5);
   --social-bg: rgba(244, 243, 236, 0.5);
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
@@ -47,13 +48,44 @@
     --bg: #121212;
     --border: #2e303a;
     --code-bg: #1f2028;
-    --accent: #ed1d24;
-    --accent-bg: rgba(237, 29, 36, 0.15);
-    --accent-border: rgba(237, 29, 36, 0.5);
+    --accent: #a3282a;
+    --accent-bg: rgba(163, 40, 42, 0.15);
+    --accent-border: rgba(163, 40, 42, 0.5);
     --social-bg: rgba(47, 48, 58, 0.5);
     --shadow:
       rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
   }
+}
+
+/* 설정 페이지의 수동 테마 전환 — [data-theme]가 있으면 시스템 설정(위 미디어 쿼리)보다 우선한다. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --text: #6b6375;
+  --text-h: #08060d;
+  --bg: #fff;
+  --border: #e5e4e7;
+  --code-bg: #f4f3ec;
+  --accent: #a3282a;
+  --accent-bg: rgba(163, 40, 42, 0.1);
+  --accent-border: rgba(163, 40, 42, 0.5);
+  --social-bg: rgba(244, 243, 236, 0.5);
+  --shadow:
+    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --text: #9ca3af;
+  --text-h: #f3f4f6;
+  --bg: #121212;
+  --border: #2e303a;
+  --code-bg: #1f2028;
+  --accent: #a3282a;
+  --accent-bg: rgba(163, 40, 42, 0.15);
+  --accent-border: rgba(163, 40, 42, 0.5);
+  --social-bg: rgba(47, 48, 58, 0.5);
+  --shadow:
+    rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
 }
 
 #root {
@@ -67,6 +99,29 @@ body {
   margin: 0;
 }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 35%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--text) 35%, transparent);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
 h1,
 h2 {
   font-family: var(--heading);
@@ -76,8 +131,10 @@ h2 {
 
 h1 {
   font-size: 56px;
+  font-weight: 700;
   letter-spacing: -1.68px;
   margin: 32px 0;
+  color: var(--accent);
   @media (max-width: 1024px) {
     font-size: 36px;
     margin: 20px 0;
@@ -105,4 +162,26 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
+}
+
+input,
+textarea,
+select {
+  outline: none;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--border);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--text) 30%, transparent);
+}
+
+button:not(:disabled),
+[role="button"] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
 }

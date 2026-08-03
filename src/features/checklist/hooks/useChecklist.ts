@@ -30,6 +30,9 @@ function useChecklist() {
   const [movieWatchCounts, setMovieWatchCounts] = useState<Record<string, number>>({})
   const [episodeWatchCounts, setEpisodeWatchCounts] = useState<Record<string, number>>({})
   const [lastWatchedTitleId, setLastWatchedTitleId] = useState<string | null>(null)
+  const [recommendationAnchorTitleId, setRecommendationAnchorTitleId] = useState<string | null>(
+    null,
+  )
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -41,7 +44,7 @@ function useChecklist() {
           supabase
             .from('titles')
             .select(
-              'id, tmdb_id, type, name_ko, name_en, release_date, poster_path, phase, timeline_order',
+              'id, tmdb_id, type, name_ko, name_en, overview_ko, overview_en, release_date, poster_path, backdrop_path, runtime, status, phase, timeline_order',
             )
             .order('release_date'),
           supabase
@@ -66,15 +69,34 @@ function useChecklist() {
       setEpisodesByTitleId(grouped)
       setEpisodeIdToTitleId(episodeIdToTitleId)
 
-      // 가장 최근에 실제로 본(로그가 찍힌) 작품을 "다음 볼 작품 추천"의 기준점으로 삼는다.
-      const recentActivity = [
+      // "최근 본 작품"(화면 표시용)은 재시청을 포함한 가장 최근 시청 활동 기준.
+      const allActivity = [
         ...(movieLogRes.data ?? []).map((row) => ({ titleId: row.title_id, watchedAt: row.watched_at })),
         ...(episodeLogRes.data ?? []).map((row) => ({
           titleId: episodeIdToTitleId[row.episode_id],
           watchedAt: row.watched_at,
         })),
-      ].sort((a, b) => (a.watchedAt < b.watchedAt ? 1 : -1))
-      setLastWatchedTitleId(recentActivity[0]?.titleId ?? null)
+      ]
+      const mostRecentActivity = [...allActivity].sort((a, b) => (a.watchedAt < b.watchedAt ? 1 : -1))
+      setLastWatchedTitleId(mostRecentActivity[0]?.titleId ?? null)
+
+      // "다음 볼 작품 추천"의 기준점은 재시청에 영향받으면 안 된다 — 각 작품을 "처음" 본
+      // 시점(첫 로그) 중 가장 최근인 작품을 기준으로 삼아야, 오래된 작품을 다시 봐도
+      // 이미 지나친 추천이 과거로 되돌아가지 않는다.
+      const firstWatchByTitle = new Map<string, string>()
+      for (const { titleId, watchedAt } of allActivity) {
+        const prevFirst = firstWatchByTitle.get(titleId)
+        if (!prevFirst || watchedAt < prevFirst) firstWatchByTitle.set(titleId, watchedAt)
+      }
+      let anchorTitleId: string | null = null
+      let anchorFirstWatchedAt: string | null = null
+      for (const [titleId, firstWatchedAt] of firstWatchByTitle) {
+        if (!anchorFirstWatchedAt || firstWatchedAt > anchorFirstWatchedAt) {
+          anchorTitleId = titleId
+          anchorFirstWatchedAt = firstWatchedAt
+        }
+      }
+      setRecommendationAnchorTitleId(anchorTitleId)
 
       setWatchedMovies(
         Object.fromEntries((movieStatusRes.data ?? []).map((row) => [row.title_id, row.watched])),
@@ -112,6 +134,7 @@ function useChecklist() {
       setLastWatchedTitleId(titleId)
 
       if (!watchedMovies[titleId]) {
+        setRecommendationAnchorTitleId(titleId)
         setWatchedMovies((prev) => ({ ...prev, [titleId]: true }))
         await supabase.from('movie_watch_status').upsert({
           user_id: userId,
@@ -141,6 +164,7 @@ function useChecklist() {
       if (parentTitleId) setLastWatchedTitleId(parentTitleId)
 
       if (!watchedEpisodes[episodeId]) {
+        if (parentTitleId) setRecommendationAnchorTitleId(parentTitleId)
         setWatchedEpisodes((prev) => ({ ...prev, [episodeId]: true }))
         await supabase.from('episode_watch_status').upsert({
           user_id: userId,
@@ -242,6 +266,7 @@ function useChecklist() {
     movieWatchCounts,
     episodeWatchCounts,
     lastWatchedTitleId,
+    recommendationAnchorTitleId,
     loading,
     recordMovieWatch,
     recordEpisodeWatch,

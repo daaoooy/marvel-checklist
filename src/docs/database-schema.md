@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-08-02 22:02
-> - 최종 업데이트: 2026-08-03 02:40
+> - 최종 업데이트: 2026-08-03 22:30
 > - 핵심 내용 한줄 요약: Supabase(Postgres) 테이블 구조와 시청 체크·재시청 기록·평가/코멘트 설계 결정 사항 정리
 > - 관련 문서: [project-kickoff.md](./project-kickoff.md), [tmdb-integration.md](./tmdb-integration.md)
 
@@ -114,7 +114,7 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 | `user_id` | uuid, FK → `auth.users.id` | |
 | `title_id` / `episode_id` | uuid, FK | |
 | `watched_at` | timestamptz, default now() | |
-| `rating` | smallint, nullable | 필수 아님 |
+| `rating` | numeric(2,1), nullable | 필수 아님. 0.1 단위로 세밀하게 남길 수 있음 (별 5개 UI를 클릭 또는 드래그) — 원래 `smallint`(정수)였다가 이슈 #34에서 변경 |
 | `comment` | text, nullable | 필수 아님 |
 
 시청 횟수는 별도 컬럼 없이 `COUNT(*) WHERE user_id = ? AND title_id = ?`로 계산.
@@ -132,7 +132,9 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 | 필터 (안 본 것만/영화만/드라마만) | `*_watch_status.watched`, `titles.type` | 프론트 상태값, 스키마 변경 없음 |
 | 재시청 배지 ("N회 시청") | `*_watch_log` count | 이미 계획된 로그 테이블 그대로 활용 |
 | 감상 모아보기 | `*_watch_log`의 `rating`/`comment`를 `watched_at` 기준 정렬 | 별도 화면에서 시간순 리스트로 표시 |
-| 언어 전환 (한국어/영어) | `titles`/`episodes`의 `name_ko`/`name_en`, `overview_ko`/`overview_en` | 다크모드처럼 사용자가 화면에서 언어를 토글. 선택한 언어 값이 비어있으면(번역 미완료) 반대 언어로 대체 표시 |
+| 제목 다국어 표시 | `titles`/`episodes`의 `name_ko`/`name_en` | 이슈 #34에서 토글 방식을 폐지하고, 한글 제목을 메인으로 + 영어 제목을 작고 연하게 항상 같이 표시하는 방식으로 변경 (`getNames`, `src/features/checklist/types.ts`). 한글 번역이 없으면 영어만 표시 |
+| 영화/드라마 상세 정보 | `titles`의 `overview_ko`/`overview_en`, `backdrop_path`, `runtime`, `status` | 이슈 #34에서 추가. 목록에서 항목 클릭 시 배경 이미지 + 포스터 + 줄거리/러닝타임/상태를 보여주는 모달(`DetailModal`) |
+| 설정 페이지 | `auth.users` (이름은 `user_metadata.name`) | 이슈 #34에서 추가. 톱니바퀴 아이콘 → 모달로 진입. 라이트/다크/시스템 테마 수동 전환, 이름 변경, 로그아웃, 데이터 초기화(`*_watch_log`/`*_watch_status` 삭제), 회원 탈퇴(`delete_user_account()` RPC) 지원 |
 
 <br/><br/>
 
@@ -140,6 +142,12 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 
 - `titles`, `episodes`: 전체 공개 읽기 허용, 쓰기는 막음 (seed data는 서비스 롤로만 적재)
 - `*_watch_status`, `*_watch_log`: 본인 행만 select/insert/update/delete 가능 (`auth.uid() = user_id`)
+
+<br/>
+
+### delete_user_account() 함수 (회원 탈퇴)
+
+설정 페이지의 "회원 탈퇴"가 호출하는 Postgres 함수. Supabase Auth의 사용자 삭제(Admin API)는 서비스 롤 키가 있어야 호출 가능해서 클라이언트에서 직접 부를 수 없다 — 별도 백엔드 없이(BaaS만 사용) 처리하기 위해, `security definer`로 `auth.users`에서 본인 행을 직접 삭제하는 함수를 만들어 `authenticated` 롤에 실행 권한만 부여했다. `movie_watch_log`/`episode_watch_log`/`movie_watch_status`/`episode_watch_status`는 전부 `auth.users`를 `on delete cascade`로 참조하고 있어서, 이 함수 하나로 사용자 데이터까지 전부 같이 삭제된다.
 
 <br/><br/>
 
@@ -166,10 +174,23 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 
 이슈 [#32](https://github.com/daaoooy/mcu-watch-list/issues/32)(다음 볼 작품 추천)도 완료: `useChecklist`가 `movie_watch_log`/`episode_watch_log`의 `watched_at`을 기준으로 가장 최근에 실제로 본 작품(`lastWatchedTitleId`)을 계산하고, 이를 기준점 삼아 개봉순/내용순 다음 작품을 각각 추천함(`getNextUnwatched`, `src/features/checklist/types.ts`). 화면에 "최근 본 작품"도 같이 표시해서 왜 그 추천이 나왔는지 알 수 있게 함. 순서를 건너뛰고 체크해도(예: 아이언맨2를 먼저 체크) 개봉순/내용순 추천이 각각 다르게 나오는 것까지 브라우저에서 확인함.
 
+이슈 [#34](https://github.com/daaoooy/mcu-watch-list/issues/34)(디자인 다듬기 + 반응형)는 원래 스코프보다 훨씬 커져서, 결과적으로 다음을 전부 포함해 완료했다:
+
+- **디자인/반응형**: 헤더·툴바·목록·모달 레이아웃 정리, 모바일 뷰포트 대응 (자세한 스타일 변경은 커밋 메시지 참고)
+- **버그 수정**: "다음 볼 작품 추천"의 기준점 버그 — 재시청 버튼도 기준점(`lastWatchedTitleId`)을 갱신해버려서, 오래된 작품을 다시 보면 추천이 과거로 되돌아가는 문제가 있었음. 화면 표시용 "최근 본 작품"(`lastWatchedTitleId`, 재시청 포함 가장 최근 활동)과 추천 기준점(`recommendationAnchorTitleId`, 각 작품을 처음 본 시점이 가장 최근인 작품 — 재시청은 무시)을 분리해서 해결. 자세한 배경은 [known-issues.md](./known-issues.md) 참고
+- **진행률 표시 개선**: 영화/드라마 개수를 분리해서 보여주고(`영화 X/44 · 드라마 Y/19`), 에피소드까지 합산한 전체 진행률(`211`개 기준)은 보조 텍스트로 따로 표시 (`ProgressBar`)
+- **제목 다국어 표시 변경**: 한국어/영어 토글을 없애고, 한글 제목 메인 + 영어 제목 보조 표시로 변경 (`getNames`)
+- **다크모드 수동 전환**: 기존 `prefers-color-scheme` 자동 감지에 더해, 설정 페이지에서 라이트/다크/시스템을 직접 선택할 수 있도록 `[data-theme]` 속성 기반 오버라이드 추가 (`src/lib/theme.ts`)
+- **설정 페이지**: 헤더의 로그아웃 버튼을 톱니바퀴 아이콘으로 교체하고, 모달에서 테마 전환/이름 변경/로그아웃/데이터 초기화/회원 탈퇴를 지원 (`src/features/settings/`, `delete_user_account()` 함수는 위 "RLS 정책 방향" 참고)
+- **영화/드라마 상세 정보**: 목록 항목 클릭 시 배경 이미지+포스터+줄거리 등을 보여주는 `DetailModal` 추가
+- **평점 UI 정밀화**: 별 5개 클릭/드래그로 0.1 단위까지 평점을 남길 수 있도록 `StarRating` 컴포넌트 추가, `rating` 컬럼을 `smallint`에서 `numeric(2,1)`로 변경
+- 그 외 스크롤바 커스텀 스타일, 모달 바깥 클릭 시 닫기, 인풋 포커스 색상, 버튼 커서 등 자잘한 UI 폴리싱
+
 <br/><br/>
 
 ## 수정 히스토리
 
+- 2026-08-03 22:30 — 이슈 #34 완료 반영 (디자인/반응형, 재시청 버그 수정, 진행률 표시 개선, 제목 다국어 표시 변경, 다크모드 수동 전환, 설정 페이지, 상세 정보, 평점 0.1 단위화). `rating` 컬럼 타입 변경(`smallint` → `numeric(2,1)`)과 `delete_user_account()` 함수 추가 — 기존 DB에는 SQL Editor에서 직접 반영 필요
 - 2026-08-03 02:40 — 이슈 #32(다음 볼 작품 추천) 완료 반영. 추천 기준점을 "체크된 것 중 가장 앞선 값"에서 "가장 최근에 실제로 본 작품"으로 변경 — 순서 뒤죽박죽으로 보는 사용자를 고려한 설계 변경
 - 2026-08-03 02:30 — 이슈 #30(개봉순/내용순 정렬) 완료 반영
 - 2026-08-03 02:20 — 이슈 #28(페이즈별 그룹핑) 완료 반영
