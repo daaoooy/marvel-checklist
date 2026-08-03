@@ -20,8 +20,8 @@ function FilterBar({
   onUnwatchedOnlyChange,
 }: FilterBarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-3 text-xs">
-      <div className="flex gap-1">
+    <div className="flex shrink-0 items-center gap-3 text-xs whitespace-nowrap">
+      <div className="flex shrink-0 gap-1">
         {TYPE_OPTIONS.map((option) => (
           <button
             key={option.value}
@@ -29,22 +29,22 @@ function FilterBar({
             onClick={() => onTypeFilterChange(option.value)}
             className={
               typeFilter === option.value
-                ? 'rounded-full border border-(--accent) bg-(--accent) px-2.5 py-1 text-white'
-                : 'rounded-full border border-(--border) px-2.5 py-1'
+                ? 'shrink-0 rounded-full border border-(--accent) bg-(--accent) px-2.5 py-1 text-white'
+                : 'shrink-0 rounded-full border border-(--border) px-2.5 py-1'
             }
           >
             {option.label}
           </button>
         ))}
       </div>
-      <span className="h-5 w-px bg-(--border)" />
+      <span className="h-5 w-px shrink-0 bg-(--border)" />
       <button
         type="button"
         onClick={() => onUnwatchedOnlyChange(!unwatchedOnly)}
         className={
           unwatchedOnly
-            ? 'rounded-full border border-(--accent) bg-(--accent) px-2.5 py-1 text-white'
-            : 'rounded-full border border-(--border) px-2.5 py-1'
+            ? 'shrink-0 rounded-full border border-(--accent) bg-(--accent) px-2.5 py-1 text-white'
+            : 'shrink-0 rounded-full border border-(--border) px-2.5 py-1'
         }
       >
         안 본 것만 보기

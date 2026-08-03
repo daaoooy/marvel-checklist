@@ -7,7 +7,7 @@ type SortToggleProps = {
 
 function SortToggle({ sortOrder, onChange }: SortToggleProps) {
   return (
-    <div className="flex rounded-full bg-(--code-bg) p-0.5 text-xs font-medium">
+    <div className="flex shrink-0 rounded-full bg-(--code-bg) p-0.5 text-xs font-medium whitespace-nowrap">
       <button
         type="button"
         onClick={() => onChange('release')}

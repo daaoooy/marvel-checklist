@@ -16,14 +16,14 @@ function NextUpEntry({ label, title, language }: { label: string; title: Title; 
         <img
           src={getTmdbPosterUrl(title.poster_path)}
           alt={name}
-          className="h-16 w-11 rounded object-cover"
+          className="h-16 w-11 shrink-0 rounded object-cover"
         />
       ) : (
-        <div className="h-16 w-11 rounded bg-black/10" />
+        <div className="h-16 w-11 shrink-0 rounded bg-black/10" />
       )}
-      <div>
+      <div className="min-w-0">
         <p className="text-xs opacity-70">{label}</p>
-        <p className="font-medium">{name}</p>
+        <p className="truncate font-medium">{name}</p>
       </div>
     </div>
   )
@@ -39,13 +39,14 @@ function NextUpCard({ lastWatched, releaseNext, timelineNext, language }: NextUp
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-(--border) p-4">
+    <div className="flex flex-col gap-3 rounded-lg border border-(--border) p-4 shadow-[var(--shadow)]">
       {lastWatched && (
-        <p className="text-xs opacity-70">
-          최근 본 작품: <span className="font-medium">{getDisplayName(lastWatched, language)}</span>
+        <p className="truncate text-xs opacity-70">
+          최근 본 작품:{' '}
+          <span className="font-medium">{getDisplayName(lastWatched, language)}</span>
         </p>
       )}
-      <div className="flex flex-wrap gap-6">
+      <div className="flex flex-wrap gap-4 sm:gap-6">
         {releaseNext && (
           <NextUpEntry label="다음 볼 작품 (개봉순)" title={releaseNext} language={language} />
         )}

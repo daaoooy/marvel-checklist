@@ -11,8 +11,8 @@ type WatchHistoryModalProps = {
 function WatchHistoryModal({ name, entries, onDelete, onClose }: WatchHistoryModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-sm rounded bg-(--bg) p-6 shadow-lg">
-        <div className="mb-4 flex items-center justify-between gap-2">
+      <div className="flex max-h-[85vh] w-full max-w-sm flex-col rounded-lg bg-(--bg) p-6 shadow-[var(--shadow)]">
+        <div className="mb-4 flex shrink-0 items-center justify-between gap-2">
           <h2 className="text-lg">{name} 시청 기록</h2>
           <button type="button" onClick={onClose} aria-label="닫기">
             <X size={18} />
@@ -21,7 +21,7 @@ function WatchHistoryModal({ name, entries, onDelete, onClose }: WatchHistoryMod
 
         {entries.length === 0 && <p className="text-sm opacity-70">아직 기록이 없어요</p>}
 
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3 overflow-y-auto">
           {entries.map((entry) => (
             <li
               key={entry.id}

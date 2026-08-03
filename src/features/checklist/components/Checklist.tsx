@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LogOut } from 'lucide-react'
 import useChecklist, { type WatchLogEntry } from '../hooks/useChecklist'
 import { getNextUnwatched, type Language, type Title } from '../types'
 import ChecklistItem from './ChecklistItem'
@@ -20,7 +21,11 @@ function loadStoredLanguage(): Language {
   return stored === 'en' ? 'en' : 'ko'
 }
 
-function Checklist() {
+type ChecklistProps = {
+  onLogout: () => void
+}
+
+function Checklist({ onLogout }: ChecklistProps) {
   const {
     titles,
     episodesByTitleId,
@@ -29,6 +34,7 @@ function Checklist() {
     movieWatchCounts,
     episodeWatchCounts,
     lastWatchedTitleId,
+    recommendationAnchorTitleId,
     loading,
     recordMovieWatch,
     recordEpisodeWatch,
@@ -110,18 +116,21 @@ function Checklist() {
   }
 
   // 필터와 무관하게 전체 titles 기준으로 계산 (지금 어떤 필터를 보고 있든 추천은 항상 같아야 함).
-  // 가장 최근에 실제로 본 작품(lastWatchedTitleId)을 기준점으로 삼는다.
+  // "최근 본 작품"(화면 표시)과 "추천 기준점"은 다르다 — 기준점은 재시청으로 되돌아가면 안 되고
+  // 각 작품을 처음 봤을 때만 갱신된다 (recommendationAnchorTitleId, useChecklist 참고).
   const lastWatchedTitle = titles.find((title) => title.id === lastWatchedTitleId) ?? null
+  const recommendationAnchor =
+    titles.find((title) => title.id === recommendationAnchorTitleId) ?? null
   const releaseNext = getNextUnwatched(
     titles,
     (title) => title.release_date,
-    lastWatchedTitle?.release_date ?? null,
+    recommendationAnchor?.release_date ?? null,
     isFullyWatched,
   )
   const timelineNext = getNextUnwatched(
     titles,
     (title) => title.timeline_order,
-    lastWatchedTitle?.timeline_order ?? null,
+    recommendationAnchor?.timeline_order ?? null,
     isFullyWatched,
   )
 
@@ -157,8 +166,18 @@ function Checklist() {
   const watchedEpisodeCount = allEpisodes.filter((episode) => watchedEpisodes[episode.id]).length
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-6">
-      <h1>MCU WATCH LIST</h1>
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-4 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <h1>MCU WATCH LIST</h1>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="mt-2 flex shrink-0 items-center gap-1 text-sm whitespace-nowrap text-(--text)"
+        >
+          <LogOut size={16} />
+          <span className="hidden sm:inline">로그아웃</span>
+        </button>
+      </div>
       <ProgressBar
         watched={watchedMovieCount + watchedEpisodeCount}
         total={totalMovies + allEpisodes.length}
@@ -169,16 +188,16 @@ function Checklist() {
         timelineNext={timelineNext}
         language={language}
       />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
         <FilterBar
           typeFilter={typeFilter}
           onTypeFilterChange={setTypeFilter}
           unwatchedOnly={unwatchedOnly}
           onUnwatchedOnlyChange={setUnwatchedOnly}
         />
-        <span className="h-5 w-px bg-(--border)" />
+        <span className="h-5 w-px shrink-0 bg-(--border)" />
         <SortToggle sortOrder={sortOrder} onChange={setSortOrder} />
-        <span className="h-5 w-px bg-(--border)" />
+        <span className="h-5 w-px shrink-0 bg-(--border)" />
         <LanguageToggle language={language} onChange={handleLanguageChange} />
       </div>
       {filteredTitles.length === 0 && <p className="status">조건에 맞는 작품이 없어요</p>}

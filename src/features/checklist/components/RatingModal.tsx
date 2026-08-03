@@ -17,7 +17,7 @@ function RatingModal({ name, onSave, onClose }: RatingModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-sm rounded bg-(--bg) p-6 shadow-lg">
+      <div className="w-full max-w-sm rounded-lg bg-(--bg) p-6 shadow-[var(--shadow)]">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-lg">{name}</h2>
           <button type="button" onClick={onClose} aria-label="닫기">
