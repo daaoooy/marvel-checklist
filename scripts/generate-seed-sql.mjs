@@ -2,6 +2,7 @@
 // tmdb:fetch로 데이터를 새로 받을 때마다 다시 실행해서 seed.sql을 갱신한다.
 // 실행: pnpm db:generate-seed
 import { readFile, writeFile } from 'node:fs/promises';
+import { getPhase, MCU_TIMELINE_ORDER } from './mcu-timeline.mjs';
 
 function sqlValue(value) {
   if (value === null || value === undefined) return 'null';
@@ -27,11 +28,28 @@ function buildTitlesInsert(titles) {
     'backdrop_path',
     'runtime',
     'status',
+    'phase',
+    'timeline_order',
   ];
 
+  const missingFromTimeline = titles
+    .map((title) => title.tmdb_id)
+    .filter((tmdbId) => !MCU_TIMELINE_ORDER.includes(tmdbId));
+  if (missingFromTimeline.length > 0) {
+    console.warn(
+      `경고: scripts/mcu-timeline.mjs의 MCU_TIMELINE_ORDER에 없는 tmdb_id ${missingFromTimeline.join(', ')} — timeline_order가 null로 저장됨`,
+    );
+  }
+
   const rows = titles.map((title) => {
+    const timelineIndex = MCU_TIMELINE_ORDER.indexOf(title.tmdb_id);
+    const computed = {
+      ...title,
+      phase: getPhase(title.release_date),
+      timeline_order: timelineIndex === -1 ? null : timelineIndex + 1,
+    };
     const values = columns.map((column) =>
-      column === 'release_date' ? sqlDate(title[column]) : sqlValue(title[column]),
+      column === 'release_date' ? sqlDate(computed[column]) : sqlValue(computed[column]),
     );
     return `  (${values.join(', ')})`;
   });

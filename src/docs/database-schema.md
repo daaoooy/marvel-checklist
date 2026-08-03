@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-08-02 22:02
-> - 최종 업데이트: 2026-08-03 02:00
+> - 최종 업데이트: 2026-08-03 02:10
 > - 핵심 내용 한줄 요약: Supabase(Postgres) 테이블 구조와 시청 체크·재시청 기록·평가/코멘트 설계 결정 사항 정리
 > - 관련 문서: [project-kickoff.md](./project-kickoff.md), [tmdb-integration.md](./tmdb-integration.md)
 
@@ -143,9 +143,8 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 
 ## 남은 작업
 
-- MCU 내용(타임라인) 순서 및 페이즈 큐레이션 — `timeline_order`, `phase` 값 초안 작성 후 사용자 검토 (nullable이라 급하지 않음)
-- `movie_watch_log`/`episode_watch_log` 기록 로직 — 체크리스트 목록/토글(이슈 #18)에서는 `*_watch_status`만 구현했고, 로그 적재는 "다시 봤어요" 재시청 기능과 함께 별도 이슈에서 구현 예정
 - 체크리스트 화면 디자인 다듬기 — 기능 위주 1차 구현이라 스타일은 아직 손 안 댐 (별도 이슈에서 진행)
+- `phase`/`timeline_order`를 활용하는 후속 기능(페이즈별 그룹핑, 개봉순/내용순 정렬, "다음 볼 작품" 추천) 구현 — 큐레이션 데이터 자체는 이슈 #26에서 완료
 
 이슈 [#14](https://github.com/daaoooy/mcu-watch-list/issues/14)는 완료: `supabase/schema.sql`(테이블 + RLS) 작성, `supabase/seed.sql`(seed 데이터, `pnpm db:generate-seed`로 생성) 작성, Supabase SQL Editor에서 둘 다 실행, `src/lib/supabaseClient.ts` 작성. `titles` 63개·`episodes` 167개 삽입 및 RLS 동작(anon 쓰기 차단)까지 anon key로 조회해서 확인함.
 
@@ -157,10 +156,13 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 
 이슈 [#24](https://github.com/daaoooy/mcu-watch-list/issues/24)(언어 전환)도 완료: `getDisplayName` 헬퍼로 `name_ko`/`name_en` 중 선택한 언어 표시(번역 없으면 반대 언어로 대체), 선택 상태는 localStorage에 저장.
 
+이슈 [#26](https://github.com/daaoooy/mcu-watch-list/issues/26)(Phase/타임라인 큐레이션)도 완료: `scripts/mcu-timeline.mjs`에 큐레이션 데이터 정리 — `phase`는 공식 발표된 Phase 1~6 경계(release_date 기준)로 계산해서 구하고, `timeline_order`는 63개 작품 전체를 인유니버스 시간순으로 수동 정렬함. `pnpm db:generate-seed`가 이 데이터를 `seed.sql`에 자동 반영하도록 `generate-seed-sql.mjs`를 확장했고, 실행할 때마다 `MCU_TIMELINE_ORDER`에 없는 tmdb_id가 있으면 경고를 띄우도록 안전장치를 넣음. What If...?/I Am Groot/Eyes of Wakanda/Marvel Zombies처럼 단일 시점이 없는 앤솔로지/멀티버스물은 관련 작품 근처에 임의로 배치했다는 한계가 있음 (스크립트 주석에 명시).
+
 <br/><br/>
 
 ## 수정 히스토리
 
+- 2026-08-03 02:10 — 이슈 #26(Phase/타임라인 큐레이션) 완료 반영. `scripts/mcu-timeline.mjs` 추가, "남은 작업"에서 완료된 항목 정리(오래전 완료된 watch_log 기록 항목이 미완료로 잘못 남아있던 것도 같이 정정)
 - 2026-08-03 02:00 — 이슈 #24(체크리스트 언어 전환) 완료 반영
 - 2026-08-03 01:50 — 이슈 #22(필터: 안 본 것만/영화만/드라마만) 완료 반영
 - 2026-08-03 01:40 — 이슈 #20(재시청 기록 + 평점/코멘트) 완료 반영. watch_log 상호작용 모델을 "체크박스 토글 + 별개 로그"에서 "로그가 유일한 원천, watch_status는 캐시"로 변경 — 체크 해제/재체크 시 로그가 의도치 않게 중복 생성되는 문제를 겪은 뒤 정리함. 시청 기록 개별 삭제(마지막 기록 삭제 시 watched도 false로 복귀) 기능 추가
