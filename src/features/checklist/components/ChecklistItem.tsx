@@ -127,21 +127,37 @@ function ChecklistItem({
       </div>
 
       {expanded && (
-        <ul className="mt-2 flex flex-col gap-2 pl-10 sm:pl-14">
+        <ul className="mt-2 flex flex-col pl-10 sm:pl-14">
           {episodes.map((episode) => {
             const episodeName = getNames(episode).primary;
             const episodeWatched = !!watchedEpisodes[episode.id];
             const episodeWatchCount = episodeWatchCounts[episode.id] ?? 0;
 
             return (
-              <li key={episode.id} className="flex items-center gap-2 text-sm">
-                {episodeWatched ? (
-                  <SquareCheck size={14} className="shrink-0 text-(--accent)" />
-                ) : null}
-                <span className="min-w-0 flex-1 truncate">
-                  S{episode.season_number}E{episode.episode_number}{" "}
-                  {episodeName}
-                </span>
+              <li
+                key={episode.id}
+                className="flex items-center gap-3 border-b border-(--border) py-2 text-sm last:border-none"
+              >
+                {episode.still_path ? (
+                  <img
+                    src={getTmdbPosterUrl(episode.still_path, "w200")}
+                    alt={episodeName}
+                    className="h-10 w-16 shrink-0 rounded object-cover"
+                  />
+                ) : (
+                  <div className="h-10 w-16 shrink-0 rounded bg-black/10" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs opacity-60">
+                    시즌 {episode.season_number} 에피소드 {episode.episode_number}
+                  </p>
+                  <p className="flex items-center gap-1 truncate">
+                    {episodeWatched && (
+                      <SquareCheck size={13} className="shrink-0 text-(--accent)" />
+                    )}
+                    <span className="truncate">{episodeName}</span>
+                  </p>
+                </div>
                 {episodeWatched ? (
                   <>
                     <button

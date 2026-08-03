@@ -62,4 +62,5 @@ export type Episode = {
   name_ko: string | null
   name_en: string
   air_date: string | null
+  still_path: string | null
 }
