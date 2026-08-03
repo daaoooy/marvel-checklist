@@ -38,7 +38,9 @@ function useChecklist() {
         await Promise.all([
           supabase
             .from('titles')
-            .select('id, tmdb_id, type, name_ko, name_en, release_date, poster_path, phase')
+            .select(
+              'id, tmdb_id, type, name_ko, name_en, release_date, poster_path, phase, timeline_order',
+            )
             .order('release_date'),
           supabase
             .from('episodes')
