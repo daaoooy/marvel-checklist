@@ -17,6 +17,7 @@ export type Title = {
   release_date: string
   poster_path: string | null
   phase: number | null
+  timeline_order: number | null
 }
 
 export type Episode = {

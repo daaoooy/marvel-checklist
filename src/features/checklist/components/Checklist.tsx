@@ -6,6 +6,7 @@ import FilterBar, { type TypeFilter } from './FilterBar'
 import LanguageToggle from './LanguageToggle'
 import ProgressBar from './ProgressBar'
 import RatingModal from './RatingModal'
+import SortToggle, { type SortOrder } from './SortToggle'
 import WatchHistoryModal from './WatchHistoryModal'
 
 type ActiveLog = { kind: 'movie' | 'episode'; id: string; name: string }
@@ -42,6 +43,7 @@ function Checklist() {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [unwatchedOnly, setUnwatchedOnly] = useState(false)
   const [language, setLanguage] = useState<Language>(loadStoredLanguage)
+  const [sortOrder, setSortOrder] = useState<SortOrder>('release')
 
   function handleLanguageChange(next: Language) {
     setLanguage(next)
@@ -111,9 +113,18 @@ function Checklist() {
     return true
   })
 
+  // titles는 이미 release_date순으로 조회돼있어서, 개봉순일 땐 그대로 두고
+  // 내용순일 때만 timeline_order 기준으로 다시 정렬한다 (없는 값은 뒤로).
+  const sortedTitles =
+    sortOrder === 'timeline'
+      ? [...filteredTitles].sort(
+          (a, b) => (a.timeline_order ?? Infinity) - (b.timeline_order ?? Infinity),
+        )
+      : filteredTitles
+
   // phase가 아직 없는(큐레이션 전) 작품은 0번 그룹("미분류")으로 묶는다.
   const titlesByPhase = new Map<number, Title[]>()
-  for (const title of filteredTitles) {
+  for (const title of sortedTitles) {
     const phase = title.phase ?? 0
     if (!titlesByPhase.has(phase)) titlesByPhase.set(phase, [])
     titlesByPhase.get(phase)?.push(title)
@@ -143,6 +154,9 @@ function Checklist() {
         unwatchedOnly={unwatchedOnly}
         onUnwatchedOnlyChange={setUnwatchedOnly}
       />
+      <div className="flex justify-end">
+        <SortToggle sortOrder={sortOrder} onChange={setSortOrder} />
+      </div>
       {filteredTitles.length === 0 && <p className="status">조건에 맞는 작품이 없어요</p>}
       {phaseKeys.map((phase) => (
         <section key={phase} className="flex flex-col gap-2">
