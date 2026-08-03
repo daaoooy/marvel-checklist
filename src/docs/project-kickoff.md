@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 16:15
-> - 최종 업데이트: 2026-08-03 01:50
+> - 최종 업데이트: 2026-08-03 02:00
 > - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
 > - 관련 문서: [git-workflow.md](./git-workflow.md), [tmdb-integration.md](./tmdb-integration.md), [database-schema.md](./database-schema.md), [authentication.md](./authentication.md)
 
@@ -114,7 +114,8 @@ mcu-watch-list/
 - 로그인 기능 핵심 동작 완료 (이슈 [#16](https://github.com/daaoooy/mcu-watch-list/issues/16)) — 아이디+비밀번호+이름 회원가입/로그인, 매직링크, 세션 상태 분기, 로그아웃까지 구현하고 브라우저에서 직접 확인함. 상세는 [authentication.md](./authentication.md) 참고
 - 체크리스트 목록 표시 + 체크 토글 완료 (이슈 [#18](https://github.com/daaoooy/mcu-watch-list/issues/18)) — titles/episodes를 Supabase에서 조회해 목록 렌더링, 전체 진행률 표시까지 구현
 - 재시청 기록 + 평점/코멘트 완료 (이슈 [#20](https://github.com/daaoooy/mcu-watch-list/issues/20)) — "시청 체크"/"다시 봤어요" 버튼으로 `movie_watch_log`/`episode_watch_log`에 기록 추가, "N회 시청" 배지에서 기록 목록 조회·개별 삭제까지 구현. 화면 디자인은 의도적으로 범위에서 제외 — 상세는 [database-schema.md](./database-schema.md) 참고
-- 체크리스트 필터(안 본 것만/영화만/드라마만) 완료 (이슈 [#22](https://github.com/daaoooy/mcu-watch-list/issues/22), 브랜치 `feature/22-checklist-filters`)
+- 체크리스트 필터(안 본 것만/영화만/드라마만) 완료 (이슈 [#22](https://github.com/daaoooy/mcu-watch-list/issues/22))
+- 체크리스트 언어 전환(한국어/English) 완료 (이슈 [#24](https://github.com/daaoooy/mcu-watch-list/issues/24), 브랜치 `feature/24-checklist-language`)
 - 이번 세션에서 `CLAUDE.md`와 문서 작업 컨벤션(`src/docs/` + 템플릿)을 확정하고 이 문서를 최초 작성함
 
 <br/><br/>
@@ -155,6 +156,7 @@ mcu-watch-list/
 
 ## 수정 히스토리
 
+- 2026-08-03 02:00 — 이슈 #24(체크리스트 언어 전환) 완료 반영
 - 2026-08-03 01:50 — 이슈 #22(체크리스트 필터) 완료 반영
 - 2026-08-03 01:40 — 이슈 #20(재시청 기록 + 평점/코멘트) 완료 반영
 - 2026-08-03 01:20 — 이슈 #18(체크리스트 목록 표시 + 체크 토글) 완료 반영. 재시청 로그 기록과 화면 디자인은 의도적으로 범위에서 제외하고 별도 이슈로 분리
