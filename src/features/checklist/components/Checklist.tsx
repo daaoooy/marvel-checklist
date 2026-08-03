@@ -1,6 +1,12 @@
-import useChecklist from '../hooks/useChecklist'
+import { useState } from 'react'
+import useChecklist, { type WatchLogEntry } from '../hooks/useChecklist'
 import ChecklistItem from './ChecklistItem'
 import ProgressBar from './ProgressBar'
+import RatingModal from './RatingModal'
+import WatchHistoryModal from './WatchHistoryModal'
+
+type ActiveLog = { kind: 'movie' | 'episode'; id: string; name: string }
+type HistoryTarget = { kind: 'movie' | 'episode'; id: string; name: string; entries: WatchLogEntry[] }
 
 function Checklist() {
   const {
@@ -8,10 +14,21 @@ function Checklist() {
     episodesByTitleId,
     watchedMovies,
     watchedEpisodes,
+    movieWatchCounts,
+    episodeWatchCounts,
     loading,
-    toggleMovie,
-    toggleEpisode,
+    recordMovieWatch,
+    recordEpisodeWatch,
+    updateMovieLog,
+    updateEpisodeLog,
+    fetchMovieLogEntries,
+    fetchEpisodeLogEntries,
+    deleteMovieLogEntry,
+    deleteEpisodeLogEntry,
   } = useChecklist()
+
+  const [activeLog, setActiveLog] = useState<ActiveLog | null>(null)
+  const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null)
 
   if (loading) {
     return (
@@ -19,6 +36,49 @@ function Checklist() {
         <p className="status">불러오는 중...</p>
       </div>
     )
+  }
+
+  async function handleRecordMovieWatch(titleId: string, name: string) {
+    const logId = await recordMovieWatch(titleId)
+    if (logId) setActiveLog({ kind: 'movie', id: logId, name })
+  }
+
+  async function handleRecordEpisodeWatch(episodeId: string, name: string) {
+    const logId = await recordEpisodeWatch(episodeId)
+    if (logId) setActiveLog({ kind: 'episode', id: logId, name })
+  }
+
+  function handleSaveLog(rating: number | null, comment: string | null) {
+    if (!activeLog) return
+    if (activeLog.kind === 'movie') {
+      updateMovieLog(activeLog.id, { rating, comment })
+    } else {
+      updateEpisodeLog(activeLog.id, { rating, comment })
+    }
+    setActiveLog(null)
+  }
+
+  async function handleOpenMovieHistory(titleId: string, name: string) {
+    const entries = await fetchMovieLogEntries(titleId)
+    setHistoryTarget({ kind: 'movie', id: titleId, name, entries })
+  }
+
+  async function handleOpenEpisodeHistory(episodeId: string, name: string) {
+    const entries = await fetchEpisodeLogEntries(episodeId)
+    setHistoryTarget({ kind: 'episode', id: episodeId, name, entries })
+  }
+
+  async function handleDeleteHistoryEntry(logId: string) {
+    if (!historyTarget) return
+    if (historyTarget.kind === 'movie') {
+      await deleteMovieLogEntry(historyTarget.id, logId)
+    } else {
+      await deleteEpisodeLogEntry(historyTarget.id, logId)
+    }
+    setHistoryTarget({
+      ...historyTarget,
+      entries: historyTarget.entries.filter((entry) => entry.id !== logId),
+    })
   }
 
   const totalMovies = titles.filter((title) => title.type === 'movie').length
@@ -41,13 +101,34 @@ function Checklist() {
             key={title.id}
             title={title}
             watched={!!watchedMovies[title.id]}
-            onToggleMovie={toggleMovie}
+            movieWatchCount={movieWatchCounts[title.id] ?? 0}
+            onRecordMovieWatch={handleRecordMovieWatch}
+            onOpenMovieHistory={handleOpenMovieHistory}
             episodes={episodesByTitleId[title.id] ?? []}
             watchedEpisodes={watchedEpisodes}
-            onToggleEpisode={toggleEpisode}
+            episodeWatchCounts={episodeWatchCounts}
+            onRecordEpisodeWatch={handleRecordEpisodeWatch}
+            onOpenEpisodeHistory={handleOpenEpisodeHistory}
           />
         ))}
       </ul>
+
+      {activeLog && (
+        <RatingModal
+          name={activeLog.name}
+          onSave={handleSaveLog}
+          onClose={() => setActiveLog(null)}
+        />
+      )}
+
+      {historyTarget && (
+        <WatchHistoryModal
+          name={historyTarget.name}
+          entries={historyTarget.entries}
+          onDelete={handleDeleteHistoryEntry}
+          onClose={() => setHistoryTarget(null)}
+        />
+      )}
     </div>
   )
 }

@@ -1,24 +1,32 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, RotateCcw, Square, SquareCheck } from 'lucide-react'
 import { getTmdbPosterUrl } from '@/lib/tmdb'
 import type { Episode, Title } from '../types'
 
 type ChecklistItemProps = {
   title: Title
   watched: boolean
-  onToggleMovie: (titleId: string, watched: boolean) => void
+  movieWatchCount: number
+  onRecordMovieWatch: (titleId: string, name: string) => void
+  onOpenMovieHistory: (titleId: string, name: string) => void
   episodes: Episode[]
   watchedEpisodes: Record<string, boolean>
-  onToggleEpisode: (episodeId: string, watched: boolean) => void
+  episodeWatchCounts: Record<string, number>
+  onRecordEpisodeWatch: (episodeId: string, name: string) => void
+  onOpenEpisodeHistory: (episodeId: string, name: string) => void
 }
 
 function ChecklistItem({
   title,
   watched,
-  onToggleMovie,
+  movieWatchCount,
+  onRecordMovieWatch,
+  onOpenMovieHistory,
   episodes,
   watchedEpisodes,
-  onToggleEpisode,
+  episodeWatchCounts,
+  onRecordEpisodeWatch,
+  onOpenEpisodeHistory,
 }: ChecklistItemProps) {
   const [expanded, setExpanded] = useState(false)
   const name = title.name_ko ?? title.name_en
@@ -37,14 +45,35 @@ function ChecklistItem({
     return (
       <li className="flex items-center gap-3 border-b border-(--border) py-3">
         {poster}
-        <label className="flex flex-1 items-center gap-2">
-          <input
-            type="checkbox"
-            checked={watched}
-            onChange={(event) => onToggleMovie(title.id, event.target.checked)}
-          />
-          <span>{name}</span>
-        </label>
+        <span className="flex-1">{name}</span>
+        {watched ? (
+          <>
+            <button
+              type="button"
+              onClick={() => onOpenMovieHistory(title.id, name)}
+              className="text-xs opacity-70 underline"
+            >
+              {movieWatchCount}회 시청
+            </button>
+            <button
+              type="button"
+              onClick={() => onRecordMovieWatch(title.id, name)}
+              className="flex items-center gap-1 text-xs text-(--accent)"
+            >
+              <RotateCcw size={12} />
+              다시 봤어요
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onRecordMovieWatch(title.id, name)}
+            className="flex items-center gap-1 text-sm opacity-70"
+          >
+            <Square size={16} />
+            시청 체크
+          </button>
+        )}
         <span className="text-xs opacity-60">{title.release_date}</span>
       </li>
     )
@@ -69,21 +98,48 @@ function ChecklistItem({
 
       {expanded && (
         <ul className="mt-2 flex flex-col gap-1 pl-14">
-          {episodes.map((episode) => (
-            <li key={episode.id}>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={!!watchedEpisodes[episode.id]}
-                  onChange={(event) => onToggleEpisode(episode.id, event.target.checked)}
-                />
-                <span>
-                  S{episode.season_number}E{episode.episode_number}{' '}
-                  {episode.name_ko ?? episode.name_en}
+          {episodes.map((episode) => {
+            const episodeName = episode.name_ko ?? episode.name_en
+            const episodeWatched = !!watchedEpisodes[episode.id]
+            const episodeWatchCount = episodeWatchCounts[episode.id] ?? 0
+
+            return (
+              <li key={episode.id} className="flex items-center gap-2 text-sm">
+                {episodeWatched ? <SquareCheck size={14} className="text-(--accent)" /> : null}
+                <span className="flex-1">
+                  S{episode.season_number}E{episode.episode_number} {episodeName}
                 </span>
-              </label>
-            </li>
-          ))}
+                {episodeWatched ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onOpenEpisodeHistory(episode.id, episodeName)}
+                      className="text-xs opacity-70 underline"
+                    >
+                      {episodeWatchCount}회 시청
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRecordEpisodeWatch(episode.id, episodeName)}
+                      className="flex items-center gap-1 text-xs text-(--accent)"
+                    >
+                      <RotateCcw size={12} />
+                      다시 봤어요
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onRecordEpisodeWatch(episode.id, episodeName)}
+                    className="flex items-center gap-1 text-xs opacity-70"
+                  >
+                    <Square size={14} />
+                    시청 체크
+                  </button>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
     </li>
