@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, RotateCcw, Square, SquareCheck } from 'lucide-react'
 import { getTmdbPosterUrl } from '@/lib/tmdb'
-import type { Episode, Title } from '../types'
+import { getDisplayName, type Episode, type Language, type Title } from '../types'
 
 type ChecklistItemProps = {
   title: Title
+  language: Language
   watched: boolean
   movieWatchCount: number
   onRecordMovieWatch: (titleId: string, name: string) => void
@@ -18,6 +19,7 @@ type ChecklistItemProps = {
 
 function ChecklistItem({
   title,
+  language,
   watched,
   movieWatchCount,
   onRecordMovieWatch,
@@ -29,7 +31,7 @@ function ChecklistItem({
   onOpenEpisodeHistory,
 }: ChecklistItemProps) {
   const [expanded, setExpanded] = useState(false)
-  const name = title.name_ko ?? title.name_en
+  const name = getDisplayName(title, language)
 
   const poster = title.poster_path ? (
     <img
@@ -99,7 +101,7 @@ function ChecklistItem({
       {expanded && (
         <ul className="mt-2 flex flex-col gap-1 pl-14">
           {episodes.map((episode) => {
-            const episodeName = episode.name_ko ?? episode.name_en
+            const episodeName = getDisplayName(episode, language)
             const episodeWatched = !!watchedEpisodes[episode.id]
             const episodeWatchCount = episodeWatchCounts[episode.id] ?? 0
 

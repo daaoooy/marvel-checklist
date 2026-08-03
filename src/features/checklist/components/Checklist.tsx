@@ -1,14 +1,22 @@
 import { useState } from 'react'
 import useChecklist, { type WatchLogEntry } from '../hooks/useChecklist'
-import type { Title } from '../types'
+import type { Language, Title } from '../types'
 import ChecklistItem from './ChecklistItem'
 import FilterBar, { type TypeFilter } from './FilterBar'
+import LanguageToggle from './LanguageToggle'
 import ProgressBar from './ProgressBar'
 import RatingModal from './RatingModal'
 import WatchHistoryModal from './WatchHistoryModal'
 
 type ActiveLog = { kind: 'movie' | 'episode'; id: string; name: string }
 type HistoryTarget = { kind: 'movie' | 'episode'; id: string; name: string; entries: WatchLogEntry[] }
+
+const LANGUAGE_STORAGE_KEY = 'mcu-watch-list:language'
+
+function loadStoredLanguage(): Language {
+  const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY)
+  return stored === 'en' ? 'en' : 'ko'
+}
 
 function Checklist() {
   const {
@@ -33,6 +41,12 @@ function Checklist() {
   const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null)
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [unwatchedOnly, setUnwatchedOnly] = useState(false)
+  const [language, setLanguage] = useState<Language>(loadStoredLanguage)
+
+  function handleLanguageChange(next: Language) {
+    setLanguage(next)
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, next)
+  }
 
   if (loading) {
     return (
@@ -106,7 +120,10 @@ function Checklist() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-6">
-      <h1>MCU WATCH LIST</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1>MCU WATCH LIST</h1>
+        <LanguageToggle language={language} onChange={handleLanguageChange} />
+      </div>
       <ProgressBar
         watched={watchedMovieCount + watchedEpisodeCount}
         total={totalMovies + allEpisodes.length}
@@ -123,6 +140,7 @@ function Checklist() {
           <ChecklistItem
             key={title.id}
             title={title}
+            language={language}
             watched={!!watchedMovies[title.id]}
             movieWatchCount={movieWatchCounts[title.id] ?? 0}
             onRecordMovieWatch={handleRecordMovieWatch}
