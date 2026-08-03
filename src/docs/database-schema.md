@@ -166,6 +166,8 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 
 이슈 [#32](https://github.com/daaoooy/mcu-watch-list/issues/32)(다음 볼 작품 추천)도 완료: `useChecklist`가 `movie_watch_log`/`episode_watch_log`의 `watched_at`을 기준으로 가장 최근에 실제로 본 작품(`lastWatchedTitleId`)을 계산하고, 이를 기준점 삼아 개봉순/내용순 다음 작품을 각각 추천함(`getNextUnwatched`, `src/features/checklist/types.ts`). 화면에 "최근 본 작품"도 같이 표시해서 왜 그 추천이 나왔는지 알 수 있게 함. 순서를 건너뛰고 체크해도(예: 아이언맨2를 먼저 체크) 개봉순/내용순 추천이 각각 다르게 나오는 것까지 브라우저에서 확인함.
 
+이슈 [#34](https://github.com/daaoooy/mcu-watch-list/issues/34) 작업 중 "다음 볼 작품 추천"의 기준점 버그를 발견해서 같이 고쳤다: 재시청 버튼도 기준점(`lastWatchedTitleId`)을 갱신해버려서, 오래된 작품을 다시 보면 추천이 과거로 되돌아가는 문제가 있었음. 화면 표시용 "최근 본 작품"(`lastWatchedTitleId`, 재시청 포함 가장 최근 활동)과 추천 기준점(`recommendationAnchorTitleId`, 각 작품을 처음 본 시점이 가장 최근인 작품 — 재시청은 무시)을 분리해서 해결. 자세한 배경은 [known-issues.md](./known-issues.md) 참고.
+
 <br/><br/>
 
 ## 수정 히스토리
