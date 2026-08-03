@@ -12,7 +12,7 @@ function Bar({ percent }: { percent: number }) {
 }
 
 function toPercent(count: Count) {
-  return count.total === 0 ? 0 : Math.round((count.watched / count.total) * 100)
+  return count.total === 0 ? 0 : (count.watched / count.total) * 100
 }
 
 function ProgressBar({
@@ -30,7 +30,7 @@ function ProgressBar({
         <span>
           영화 {movies.watched}/{movies.total} · 드라마 {series.watched}/{series.total}
         </span>
-        <span>{toPercent(overall)}%</span>
+        <span>{toPercent(overall).toFixed(2)}%</span>
       </div>
       <Bar percent={toPercent(overall)} />
       <p className="text-xs opacity-50">

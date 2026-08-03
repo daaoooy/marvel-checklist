@@ -49,7 +49,9 @@ function useChecklist() {
             .order('release_date'),
           supabase
             .from('episodes')
-            .select('id, title_id, season_number, episode_number, name_ko, name_en, air_date')
+            .select(
+              'id, title_id, season_number, episode_number, name_ko, name_en, air_date, still_path',
+            )
             .order('season_number')
             .order('episode_number'),
           supabase.from('movie_watch_status').select('title_id, watched').eq('user_id', userId),
