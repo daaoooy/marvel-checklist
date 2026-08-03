@@ -140,22 +140,22 @@ function Checklist() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1>MCU WATCH LIST</h1>
-        <LanguageToggle language={language} onChange={handleLanguageChange} />
-      </div>
+      <h1>MCU WATCH LIST</h1>
       <ProgressBar
         watched={watchedMovieCount + watchedEpisodeCount}
         total={totalMovies + allEpisodes.length}
       />
-      <FilterBar
-        typeFilter={typeFilter}
-        onTypeFilterChange={setTypeFilter}
-        unwatchedOnly={unwatchedOnly}
-        onUnwatchedOnlyChange={setUnwatchedOnly}
-      />
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterBar
+          typeFilter={typeFilter}
+          onTypeFilterChange={setTypeFilter}
+          unwatchedOnly={unwatchedOnly}
+          onUnwatchedOnlyChange={setUnwatchedOnly}
+        />
+        <span className="h-5 w-px bg-(--border)" />
         <SortToggle sortOrder={sortOrder} onChange={setSortOrder} />
+        <span className="h-5 w-px bg-(--border)" />
+        <LanguageToggle language={language} onChange={handleLanguageChange} />
       </div>
       {filteredTitles.length === 0 && <p className="status">조건에 맞는 작품이 없어요</p>}
       {phaseKeys.map((phase) => (

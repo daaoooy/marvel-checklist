@@ -20,7 +20,7 @@ function FilterBar({
   onUnwatchedOnlyChange,
 }: FilterBarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-3 text-sm">
+    <div className="flex flex-wrap items-center gap-3 text-xs">
       <div className="flex gap-1">
         {TYPE_OPTIONS.map((option) => (
           <button
@@ -29,22 +29,26 @@ function FilterBar({
             onClick={() => onTypeFilterChange(option.value)}
             className={
               typeFilter === option.value
-                ? 'rounded-full border border-(--accent) bg-(--accent) px-3 py-1 text-white'
-                : 'rounded-full border border-(--border) px-3 py-1'
+                ? 'rounded-full border border-(--accent) bg-(--accent) px-2.5 py-1 text-white'
+                : 'rounded-full border border-(--border) px-2.5 py-1'
             }
           >
             {option.label}
           </button>
         ))}
       </div>
-      <label className="ml-auto flex items-center gap-1.5">
-        <input
-          type="checkbox"
-          checked={unwatchedOnly}
-          onChange={(event) => onUnwatchedOnlyChange(event.target.checked)}
-        />
+      <span className="h-5 w-px bg-(--border)" />
+      <button
+        type="button"
+        onClick={() => onUnwatchedOnlyChange(!unwatchedOnly)}
+        className={
+          unwatchedOnly
+            ? 'rounded-full border border-(--accent) bg-(--accent) px-2.5 py-1 text-white'
+            : 'rounded-full border border-(--border) px-2.5 py-1'
+        }
+      >
         안 본 것만 보기
-      </label>
+      </button>
     </div>
   )
 }
