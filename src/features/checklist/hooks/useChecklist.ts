@@ -24,10 +24,12 @@ function useChecklist() {
 
   const [titles, setTitles] = useState<Title[]>([])
   const [episodesByTitleId, setEpisodesByTitleId] = useState<Record<string, Episode[]>>({})
+  const [episodeIdToTitleId, setEpisodeIdToTitleId] = useState<Record<string, string>>({})
   const [watchedMovies, setWatchedMovies] = useState<Record<string, boolean>>({})
   const [watchedEpisodes, setWatchedEpisodes] = useState<Record<string, boolean>>({})
   const [movieWatchCounts, setMovieWatchCounts] = useState<Record<string, number>>({})
   const [episodeWatchCounts, setEpisodeWatchCounts] = useState<Record<string, number>>({})
+  const [lastWatchedTitleId, setLastWatchedTitleId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -49,17 +51,30 @@ function useChecklist() {
             .order('episode_number'),
           supabase.from('movie_watch_status').select('title_id, watched').eq('user_id', userId),
           supabase.from('episode_watch_status').select('episode_id, watched').eq('user_id', userId),
-          supabase.from('movie_watch_log').select('title_id').eq('user_id', userId),
-          supabase.from('episode_watch_log').select('episode_id').eq('user_id', userId),
+          supabase.from('movie_watch_log').select('title_id, watched_at').eq('user_id', userId),
+          supabase.from('episode_watch_log').select('episode_id, watched_at').eq('user_id', userId),
         ])
 
       setTitles(titlesRes.data ?? [])
 
       const grouped: Record<string, Episode[]> = {}
+      const episodeIdToTitleId: Record<string, string> = {}
       for (const episode of episodesRes.data ?? []) {
         ;(grouped[episode.title_id] ??= []).push(episode)
+        episodeIdToTitleId[episode.id] = episode.title_id
       }
       setEpisodesByTitleId(grouped)
+      setEpisodeIdToTitleId(episodeIdToTitleId)
+
+      // 가장 최근에 실제로 본(로그가 찍힌) 작품을 "다음 볼 작품 추천"의 기준점으로 삼는다.
+      const recentActivity = [
+        ...(movieLogRes.data ?? []).map((row) => ({ titleId: row.title_id, watchedAt: row.watched_at })),
+        ...(episodeLogRes.data ?? []).map((row) => ({
+          titleId: episodeIdToTitleId[row.episode_id],
+          watchedAt: row.watched_at,
+        })),
+      ].sort((a, b) => (a.watchedAt < b.watchedAt ? 1 : -1))
+      setLastWatchedTitleId(recentActivity[0]?.titleId ?? null)
 
       setWatchedMovies(
         Object.fromEntries((movieStatusRes.data ?? []).map((row) => [row.title_id, row.watched])),
@@ -94,6 +109,7 @@ function useChecklist() {
       if (!data) return null
 
       setMovieWatchCounts((prev) => ({ ...prev, [titleId]: (prev[titleId] ?? 0) + 1 }))
+      setLastWatchedTitleId(titleId)
 
       if (!watchedMovies[titleId]) {
         setWatchedMovies((prev) => ({ ...prev, [titleId]: true }))
@@ -121,6 +137,8 @@ function useChecklist() {
       if (!data) return null
 
       setEpisodeWatchCounts((prev) => ({ ...prev, [episodeId]: (prev[episodeId] ?? 0) + 1 }))
+      const parentTitleId = episodeIdToTitleId[episodeId]
+      if (parentTitleId) setLastWatchedTitleId(parentTitleId)
 
       if (!watchedEpisodes[episodeId]) {
         setWatchedEpisodes((prev) => ({ ...prev, [episodeId]: true }))
@@ -134,7 +152,7 @@ function useChecklist() {
 
       return data.id
     },
-    [userId, watchedEpisodes],
+    [userId, watchedEpisodes, episodeIdToTitleId],
   )
 
   const updateMovieLog = useCallback(
@@ -223,6 +241,7 @@ function useChecklist() {
     watchedEpisodes,
     movieWatchCounts,
     episodeWatchCounts,
+    lastWatchedTitleId,
     loading,
     recordMovieWatch,
     recordEpisodeWatch,
