@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-08-02 22:02
-> - 최종 업데이트: 2026-08-02 23:20
+> - 최종 업데이트: 2026-08-03 01:20
 > - 핵심 내용 한줄 요약: Supabase(Postgres) 테이블 구조와 시청 체크·재시청 기록·평가/코멘트 설계 결정 사항 정리
 > - 관련 문서: [project-kickoff.md](./project-kickoff.md), [tmdb-integration.md](./tmdb-integration.md)
 
@@ -141,14 +141,18 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 ## 남은 작업
 
 - MCU 내용(타임라인) 순서 및 페이즈 큐레이션 — `timeline_order`, `phase` 값 초안 작성 후 사용자 검토 (nullable이라 급하지 않음)
-- 로그인/체크리스트 UI 등 실제 기능 구현 (다음 이슈)
+- `movie_watch_log`/`episode_watch_log` 기록 로직 — 체크리스트 목록/토글(이슈 #18)에서는 `*_watch_status`만 구현했고, 로그 적재는 "다시 봤어요" 재시청 기능과 함께 별도 이슈에서 구현 예정
+- 체크리스트 화면 디자인 다듬기 — 기능 위주 1차 구현이라 스타일은 아직 손 안 댐 (별도 이슈에서 진행)
 
 이슈 [#14](https://github.com/daaoooy/mcu-watch-list/issues/14)는 완료: `supabase/schema.sql`(테이블 + RLS) 작성, `supabase/seed.sql`(seed 데이터, `pnpm db:generate-seed`로 생성) 작성, Supabase SQL Editor에서 둘 다 실행, `src/lib/supabaseClient.ts` 작성. `titles` 63개·`episodes` 167개 삽입 및 RLS 동작(anon 쓰기 차단)까지 anon key로 조회해서 확인함.
+
+이슈 [#18](https://github.com/daaoooy/mcu-watch-list/issues/18)도 완료: `useChecklist` 훅으로 titles/episodes/watch_status 조회, 체크박스 토글로 `movie_watch_status`/`episode_watch_status` upsert, 전체 진행률 표시까지 구현하고 실제 회원가입 계정으로 브라우저에서 동작 확인함 (211개 항목 정상 표시, 시리즈 펼쳐서 에피소드 체크 확인).
 
 <br/><br/>
 
 ## 수정 히스토리
 
+- 2026-08-03 01:20 — 이슈 #18(체크리스트 목록 표시 + 체크 토글) 완료 반영. watch_log 기록과 화면 디자인은 의도적으로 범위에서 제외하고 별도 이슈로 남겨둠
 - 2026-08-02 23:20 — 이슈 #14(schema.sql/seed.sql 작성, Supabase 적용, supabaseClient.ts) 완료. 실제 프로젝트에 삽입된 데이터와 RLS 정책을 anon key로 조회해서 검증
 - 2026-08-02 22:40 — `titles`/`episodes`의 `name`/`overview`를 `name_ko`/`name_en`, `overview_ko`/`overview_en`으로 분리. 다크모드 토글처럼 화면에서 한국어/영어를 전환할 수 있게 하기 위함 (이슈 [#13](https://github.com/daaoooy/mcu-watch-list/issues/13))
 - 2026-08-02 22:36 — TMDB 추가 메타데이터 필드(`overview`, `backdrop_path`, `runtime`, `status`, 에피소드 `still_path`) 반영. 수집 작업은 이슈 [#13](https://github.com/daaoooy/mcu-watch-list/issues/13)에서 진행
