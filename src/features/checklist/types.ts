@@ -1,3 +1,13 @@
+export type Language = 'ko' | 'en'
+
+export function getDisplayName(
+  item: { name_ko: string | null; name_en: string },
+  language: Language,
+) {
+  if (language === 'ko') return item.name_ko ?? item.name_en
+  return item.name_en
+}
+
 export type Title = {
   id: string
   tmdb_id: number
