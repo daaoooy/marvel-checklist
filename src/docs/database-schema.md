@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-08-02 22:02
-> - 최종 업데이트: 2026-08-03 02:10
+> - 최종 업데이트: 2026-08-03 02:20
 > - 핵심 내용 한줄 요약: Supabase(Postgres) 테이블 구조와 시청 체크·재시청 기록·평가/코멘트 설계 결정 사항 정리
 > - 관련 문서: [project-kickoff.md](./project-kickoff.md), [tmdb-integration.md](./tmdb-integration.md)
 
@@ -158,10 +158,13 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 
 이슈 [#26](https://github.com/daaoooy/mcu-watch-list/issues/26)(Phase/타임라인 큐레이션)도 완료: `scripts/mcu-timeline.mjs`에 큐레이션 데이터 정리 — `phase`는 공식 발표된 Phase 1~6 경계(release_date 기준)로 계산해서 구하고, `timeline_order`는 63개 작품 전체를 인유니버스 시간순으로 수동 정렬함. `pnpm db:generate-seed`가 이 데이터를 `seed.sql`에 자동 반영하도록 `generate-seed-sql.mjs`를 확장했고, 실행할 때마다 `MCU_TIMELINE_ORDER`에 없는 tmdb_id가 있으면 경고를 띄우도록 안전장치를 넣음. What If...?/I Am Groot/Eyes of Wakanda/Marvel Zombies처럼 단일 시점이 없는 앤솔로지/멀티버스물은 관련 작품 근처에 임의로 배치했다는 한계가 있음 (스크립트 주석에 명시).
 
+이슈 [#28](https://github.com/daaoooy/mcu-watch-list/issues/28)(페이즈별 그룹핑)도 완료: `titles.phase` 기준으로 목록을 섹션으로 나눠서 표시. phase가 아직 없는 작품은 "미분류" 섹션으로 묶임(안전장치). 기존 필터(타입/안 본 것만)와 함께 정상 동작.
+
 <br/><br/>
 
 ## 수정 히스토리
 
+- 2026-08-03 02:20 — 이슈 #28(페이즈별 그룹핑) 완료 반영
 - 2026-08-03 02:10 — 이슈 #26(Phase/타임라인 큐레이션) 완료 반영. `scripts/mcu-timeline.mjs` 추가, "남은 작업"에서 완료된 항목 정리(오래전 완료된 watch_log 기록 항목이 미완료로 잘못 남아있던 것도 같이 정정)
 - 2026-08-03 02:00 — 이슈 #24(체크리스트 언어 전환) 완료 반영
 - 2026-08-03 01:50 — 이슈 #22(필터: 안 본 것만/영화만/드라마만) 완료 반영

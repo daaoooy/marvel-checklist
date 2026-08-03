@@ -111,6 +111,15 @@ function Checklist() {
     return true
   })
 
+  // phase가 아직 없는(큐레이션 전) 작품은 0번 그룹("미분류")으로 묶는다.
+  const titlesByPhase = new Map<number, Title[]>()
+  for (const title of filteredTitles) {
+    const phase = title.phase ?? 0
+    if (!titlesByPhase.has(phase)) titlesByPhase.set(phase, [])
+    titlesByPhase.get(phase)?.push(title)
+  }
+  const phaseKeys = Array.from(titlesByPhase.keys()).sort((a, b) => a - b)
+
   const totalMovies = titles.filter((title) => title.type === 'movie').length
   const watchedMovieCount = titles.filter(
     (title) => title.type === 'movie' && watchedMovies[title.id],
@@ -135,24 +144,29 @@ function Checklist() {
         onUnwatchedOnlyChange={setUnwatchedOnly}
       />
       {filteredTitles.length === 0 && <p className="status">조건에 맞는 작품이 없어요</p>}
-      <ul className="flex flex-col">
-        {filteredTitles.map((title) => (
-          <ChecklistItem
-            key={title.id}
-            title={title}
-            language={language}
-            watched={!!watchedMovies[title.id]}
-            movieWatchCount={movieWatchCounts[title.id] ?? 0}
-            onRecordMovieWatch={handleRecordMovieWatch}
-            onOpenMovieHistory={handleOpenMovieHistory}
-            episodes={episodesByTitleId[title.id] ?? []}
-            watchedEpisodes={watchedEpisodes}
-            episodeWatchCounts={episodeWatchCounts}
-            onRecordEpisodeWatch={handleRecordEpisodeWatch}
-            onOpenEpisodeHistory={handleOpenEpisodeHistory}
-          />
-        ))}
-      </ul>
+      {phaseKeys.map((phase) => (
+        <section key={phase} className="flex flex-col gap-2">
+          <h2 className="text-lg">{phase === 0 ? '미분류' : `페이즈 ${phase}`}</h2>
+          <ul className="flex flex-col">
+            {titlesByPhase.get(phase)?.map((title) => (
+              <ChecklistItem
+                key={title.id}
+                title={title}
+                language={language}
+                watched={!!watchedMovies[title.id]}
+                movieWatchCount={movieWatchCounts[title.id] ?? 0}
+                onRecordMovieWatch={handleRecordMovieWatch}
+                onOpenMovieHistory={handleOpenMovieHistory}
+                episodes={episodesByTitleId[title.id] ?? []}
+                watchedEpisodes={watchedEpisodes}
+                episodeWatchCounts={episodeWatchCounts}
+                onRecordEpisodeWatch={handleRecordEpisodeWatch}
+                onOpenEpisodeHistory={handleOpenEpisodeHistory}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
 
       {activeLog && (
         <RatingModal
