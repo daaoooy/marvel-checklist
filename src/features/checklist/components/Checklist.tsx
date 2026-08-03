@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import useChecklist, { type WatchLogEntry } from '../hooks/useChecklist'
-import type { Language, Title } from '../types'
+import { getNextUnwatched, type Language, type Title } from '../types'
 import ChecklistItem from './ChecklistItem'
 import FilterBar, { type TypeFilter } from './FilterBar'
 import LanguageToggle from './LanguageToggle'
+import NextUpCard from './NextUpCard'
 import ProgressBar from './ProgressBar'
 import RatingModal from './RatingModal'
 import SortToggle, { type SortOrder } from './SortToggle'
@@ -27,6 +28,7 @@ function Checklist() {
     watchedEpisodes,
     movieWatchCounts,
     episodeWatchCounts,
+    lastWatchedTitleId,
     loading,
     recordMovieWatch,
     recordEpisodeWatch,
@@ -107,6 +109,22 @@ function Checklist() {
     return episodes.length > 0 && episodes.every((episode) => watchedEpisodes[episode.id])
   }
 
+  // 필터와 무관하게 전체 titles 기준으로 계산 (지금 어떤 필터를 보고 있든 추천은 항상 같아야 함).
+  // 가장 최근에 실제로 본 작품(lastWatchedTitleId)을 기준점으로 삼는다.
+  const lastWatchedTitle = titles.find((title) => title.id === lastWatchedTitleId) ?? null
+  const releaseNext = getNextUnwatched(
+    titles,
+    (title) => title.release_date,
+    lastWatchedTitle?.release_date ?? null,
+    isFullyWatched,
+  )
+  const timelineNext = getNextUnwatched(
+    titles,
+    (title) => title.timeline_order,
+    lastWatchedTitle?.timeline_order ?? null,
+    isFullyWatched,
+  )
+
   const filteredTitles = titles.filter((title) => {
     if (typeFilter !== 'all' && title.type !== typeFilter) return false
     if (unwatchedOnly && isFullyWatched(title)) return false
@@ -144,6 +162,12 @@ function Checklist() {
       <ProgressBar
         watched={watchedMovieCount + watchedEpisodeCount}
         total={totalMovies + allEpisodes.length}
+      />
+      <NextUpCard
+        lastWatched={lastWatchedTitle}
+        releaseNext={releaseNext}
+        timelineNext={timelineNext}
+        language={language}
       />
       <div className="flex flex-wrap items-center gap-2">
         <FilterBar
