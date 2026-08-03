@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import useChecklist, { type WatchLogEntry } from '../hooks/useChecklist'
+import type { Title } from '../types'
 import ChecklistItem from './ChecklistItem'
+import FilterBar, { type TypeFilter } from './FilterBar'
 import ProgressBar from './ProgressBar'
 import RatingModal from './RatingModal'
 import WatchHistoryModal from './WatchHistoryModal'
@@ -29,6 +31,8 @@ function Checklist() {
 
   const [activeLog, setActiveLog] = useState<ActiveLog | null>(null)
   const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null)
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
+  const [unwatchedOnly, setUnwatchedOnly] = useState(false)
 
   if (loading) {
     return (
@@ -81,6 +85,18 @@ function Checklist() {
     })
   }
 
+  function isFullyWatched(title: Title) {
+    if (title.type === 'movie') return !!watchedMovies[title.id]
+    const episodes = episodesByTitleId[title.id] ?? []
+    return episodes.length > 0 && episodes.every((episode) => watchedEpisodes[episode.id])
+  }
+
+  const filteredTitles = titles.filter((title) => {
+    if (typeFilter !== 'all' && title.type !== typeFilter) return false
+    if (unwatchedOnly && isFullyWatched(title)) return false
+    return true
+  })
+
   const totalMovies = titles.filter((title) => title.type === 'movie').length
   const watchedMovieCount = titles.filter(
     (title) => title.type === 'movie' && watchedMovies[title.id],
@@ -95,8 +111,15 @@ function Checklist() {
         watched={watchedMovieCount + watchedEpisodeCount}
         total={totalMovies + allEpisodes.length}
       />
+      <FilterBar
+        typeFilter={typeFilter}
+        onTypeFilterChange={setTypeFilter}
+        unwatchedOnly={unwatchedOnly}
+        onUnwatchedOnlyChange={setUnwatchedOnly}
+      />
+      {filteredTitles.length === 0 && <p className="status">조건에 맞는 작품이 없어요</p>}
       <ul className="flex flex-col">
-        {titles.map((title) => (
+        {filteredTitles.map((title) => (
           <ChecklistItem
             key={title.id}
             title={title}
