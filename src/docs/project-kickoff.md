@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 16:15
-> - 최종 업데이트: 2026-08-03 01:20
+> - 최종 업데이트: 2026-08-03 01:40
 > - 핵심 내용 한줄 요약: 마블 체크리스트 웹사이트의 목적, 기술 스택(React+Vite+Supabase) 결정 과정과 승인된 구현 계획, 현재 진행 상황을 정리
 > - 관련 문서: [git-workflow.md](./git-workflow.md), [tmdb-integration.md](./tmdb-integration.md), [database-schema.md](./database-schema.md), [authentication.md](./authentication.md)
 
@@ -112,7 +112,8 @@ mcu-watch-list/
 - 위 스키마 요구사항에 맞춰 TMDB 수집 스크립트를 시즌/에피소드·상세 메타데이터·한국어/영어 병행 수집까지 확장 (영화 44개, 드라마 19개·에피소드 167개). 미리보기 화면에 언어 토글 추가. 상세는 [tmdb-integration.md](./tmdb-integration.md) 참고 (이슈 [#13](https://github.com/daaoooy/mcu-watch-list/issues/13), 진행 중 — 브랜치 `feature/13-tmdb-episode-metadata`)
 - Supabase 프로젝트 생성, `supabase/schema.sql`/`supabase/seed.sql` 작성 및 적용, `src/lib/supabaseClient.ts` 연동까지 완료 (이슈 [#14](https://github.com/daaoooy/mcu-watch-list/issues/14)). `titles` 63개·`episodes` 167개 삽입 확인
 - 로그인 기능 핵심 동작 완료 (이슈 [#16](https://github.com/daaoooy/mcu-watch-list/issues/16)) — 아이디+비밀번호+이름 회원가입/로그인, 매직링크, 세션 상태 분기, 로그아웃까지 구현하고 브라우저에서 직접 확인함. 상세는 [authentication.md](./authentication.md) 참고
-- 체크리스트 목록 표시 + 체크 토글 완료 (이슈 [#18](https://github.com/daaoooy/mcu-watch-list/issues/18), 브랜치 `feature/18-checklist-ui`) — titles/episodes를 Supabase에서 조회해 목록 렌더링, 체크박스로 `movie_watch_status`/`episode_watch_status` 토글, 전체 진행률 표시까지 구현. 재시청 로그 기록과 화면 디자인은 의도적으로 범위에서 제외 — 상세는 [database-schema.md](./database-schema.md)의 "남은 작업" 참고
+- 체크리스트 목록 표시 + 체크 토글 완료 (이슈 [#18](https://github.com/daaoooy/mcu-watch-list/issues/18)) — titles/episodes를 Supabase에서 조회해 목록 렌더링, 전체 진행률 표시까지 구현
+- 재시청 기록 + 평점/코멘트 완료 (이슈 [#20](https://github.com/daaoooy/mcu-watch-list/issues/20), 브랜치 `feature/20-rewatch-log`) — "시청 체크"/"다시 봤어요" 버튼으로 `movie_watch_log`/`episode_watch_log`에 기록 추가, "N회 시청" 배지에서 기록 목록 조회·개별 삭제까지 구현. 화면 디자인은 의도적으로 범위에서 제외 — 상세는 [database-schema.md](./database-schema.md) 참고
 - 이번 세션에서 `CLAUDE.md`와 문서 작업 컨벤션(`src/docs/` + 템플릿)을 확정하고 이 문서를 최초 작성함
 
 <br/><br/>
@@ -153,6 +154,7 @@ mcu-watch-list/
 
 ## 수정 히스토리
 
+- 2026-08-03 01:40 — 이슈 #20(재시청 기록 + 평점/코멘트) 완료 반영
 - 2026-08-03 01:20 — 이슈 #18(체크리스트 목록 표시 + 체크 토글) 완료 반영. 재시청 로그 기록과 화면 디자인은 의도적으로 범위에서 제외하고 별도 이슈로 분리
 - 2026-08-03 01:00 — 인증 방식 결정 경위/최종 구현/남은 과제를 [authentication.md](./authentication.md)로 분리 정리 (DB 스키마를 `database-schema.md`로 분리했던 것과 같은 이유 — 이 문서는 "킥오프" 시점 결정 기록용인데 로그인 관련 논의가 너무 길어져서 분리함). "인증" 섹션과 관련 미결정 항목을 요약 + 링크로 축소
 - 2026-08-03 00:50 — 문서-코드 불일치 수정: 가짜 이메일 도메인이 실제로는 `.internal`이 아니라 `.dev`임을 반영 (`CLAUDE.md`도 함께 수정). 로그인 기능 진행 상황을 "핵심 동작 완료"로 갱신하고, 원인 미확인 상태로 남은 `over_email_send_rate_limit` 이슈를 미결정 목록에 추가

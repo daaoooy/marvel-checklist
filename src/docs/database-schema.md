@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-08-02 22:02
-> - 최종 업데이트: 2026-08-03 01:20
+> - 최종 업데이트: 2026-08-03 01:40
 > - 핵심 내용 한줄 요약: Supabase(Postgres) 테이블 구조와 시청 체크·재시청 기록·평가/코멘트 설계 결정 사항 정리
 > - 관련 문서: [project-kickoff.md](./project-kickoff.md), [tmdb-integration.md](./tmdb-integration.md)
 
@@ -97,11 +97,14 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 
 ### movie_watch_log / episode_watch_log
 
-시청 이력 로그. append-only에 가까운 테이블로, 아래 두 시점에만 새 row가 생성됨:
-1. 체크박스를 처음 켤 때 (`watched: false → true`)
-2. "다시 봤어요" 버튼을 누를 때 (재시청 기록 추가)
+시청 이력 로그. 이 로그가 "봤는지 여부"의 실질적인 원천이다 — `*_watch_status.watched`는 "로그가 1개 이상 있는지"를 그대로 반영하는 캐시 성격.
 
-체크 해제는 `*_watch_status.watched`만 false로 바꾸고 로그는 건드리지 않음 — 재정주행 시 이전 시청 이력이 사라지지 않도록 하기 위함. `rating`/`comment`는 각 시청 시점마다 선택적으로 남길 수 있어서, 재시청 때마다 다른 평가/감상을 기록할 수 있음.
+- **처음 시청 체크**("시청 체크" 버튼) 또는 **"다시 봤어요" 버튼**을 누를 때마다 새 row 생성. 두 액션 다 결과적으로 동일(로그 추가) — "시청 체크"는 그 작품의 로그가 하나도 없을 때, "다시 봤어요"는 이미 로그가 있을 때 화면에 노출되는 버튼일 뿐
+- 로그가 처음 생기면 `*_watch_status.watched`를 `true`로 갱신
+- **시청 기록(개별 log row) 삭제 가능** — "N회 시청" 배지를 누르면 시청 기록 목록(날짜/평점/코멘트)을 보여주고, 각 기록을 개별 삭제할 수 있음. 마지막 남은 기록까지 삭제되면(count가 0이 되면) `*_watch_status.watched`도 다시 `false`로 되돌아감 — 이게 이 데이터 모델에서 유일한 "안 본 걸로 되돌리기" 경로
+- `rating`/`comment`는 각 로그마다 선택적으로 남길 수 있어서, 재시청 때마다 다른 평가/감상을 기록할 수 있음
+
+(참고: 처음엔 "체크박스 토글 = watch_status만 갱신, 로그는 별개"로 설계했었으나, 체크 해제 후 재체크 시 의도치 않게 로그가 중복 생성되는 문제와 UX 혼란이 발견되어, 로그를 유일한 원천으로 삼는 지금 구조로 변경함.)
 
 | 컬럼 | 타입 | 설명 |
 | --- | --- | --- |
@@ -148,10 +151,13 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 
 이슈 [#18](https://github.com/daaoooy/mcu-watch-list/issues/18)도 완료: `useChecklist` 훅으로 titles/episodes/watch_status 조회, 체크박스 토글로 `movie_watch_status`/`episode_watch_status` upsert, 전체 진행률 표시까지 구현하고 실제 회원가입 계정으로 브라우저에서 동작 확인함 (211개 항목 정상 표시, 시리즈 펼쳐서 에피소드 체크 확인).
 
+이슈 [#20](https://github.com/daaoooy/mcu-watch-list/issues/20)(재시청 기록 + 평점/코멘트)도 완료: "시청 체크"/"다시 봤어요" 버튼으로 `*_watch_log`에 기록 추가, "N회 시청" 배지 클릭 시 시청 기록(날짜/평점/코멘트) 목록 + 개별 삭제 기능까지 구현. 구현 중 체크박스 토글 방식이 재체크 시 로그가 중복 생성되는 문제가 발견되어, 로그를 유일한 원천으로 삼는 구조로 변경함 (위 "movie_watch_log / episode_watch_log" 섹션 참고).
+
 <br/><br/>
 
 ## 수정 히스토리
 
+- 2026-08-03 01:40 — 이슈 #20(재시청 기록 + 평점/코멘트) 완료 반영. watch_log 상호작용 모델을 "체크박스 토글 + 별개 로그"에서 "로그가 유일한 원천, watch_status는 캐시"로 변경 — 체크 해제/재체크 시 로그가 의도치 않게 중복 생성되는 문제를 겪은 뒤 정리함. 시청 기록 개별 삭제(마지막 기록 삭제 시 watched도 false로 복귀) 기능 추가
 - 2026-08-03 01:20 — 이슈 #18(체크리스트 목록 표시 + 체크 토글) 완료 반영. watch_log 기록과 화면 디자인은 의도적으로 범위에서 제외하고 별도 이슈로 남겨둠
 - 2026-08-02 23:20 — 이슈 #14(schema.sql/seed.sql 작성, Supabase 적용, supabaseClient.ts) 완료. 실제 프로젝트에 삽입된 데이터와 RLS 정책을 anon key로 조회해서 검증
 - 2026-08-02 22:40 — `titles`/`episodes`의 `name`/`overview`를 `name_ko`/`name_en`, `overview_ko`/`overview_en`으로 분리. 다크모드 토글처럼 화면에서 한국어/영어를 전환할 수 있게 하기 위함 (이슈 [#13](https://github.com/daaoooy/mcu-watch-list/issues/13))

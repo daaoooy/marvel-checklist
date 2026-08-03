@@ -3,6 +3,21 @@ import { supabase } from '@/lib/supabaseClient'
 import useSession from '@/features/auth/hooks/useSession'
 import type { Episode, Title } from '../types'
 
+export type WatchLogEntry = {
+  id: string
+  watched_at: string
+  rating: number | null
+  comment: string | null
+}
+
+function countBy(rows: { key: string }[]) {
+  const counts: Record<string, number> = {}
+  for (const row of rows) {
+    counts[row.key] = (counts[row.key] ?? 0) + 1
+  }
+  return counts
+}
+
 function useChecklist() {
   const { session } = useSession()
   const userId = session?.user.id
@@ -11,25 +26,30 @@ function useChecklist() {
   const [episodesByTitleId, setEpisodesByTitleId] = useState<Record<string, Episode[]>>({})
   const [watchedMovies, setWatchedMovies] = useState<Record<string, boolean>>({})
   const [watchedEpisodes, setWatchedEpisodes] = useState<Record<string, boolean>>({})
+  const [movieWatchCounts, setMovieWatchCounts] = useState<Record<string, number>>({})
+  const [episodeWatchCounts, setEpisodeWatchCounts] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!userId) return
 
     async function load() {
-      const [titlesRes, episodesRes, movieStatusRes, episodeStatusRes] = await Promise.all([
-        supabase
-          .from('titles')
-          .select('id, tmdb_id, type, name_ko, name_en, release_date, poster_path, phase')
-          .order('release_date'),
-        supabase
-          .from('episodes')
-          .select('id, title_id, season_number, episode_number, name_ko, name_en, air_date')
-          .order('season_number')
-          .order('episode_number'),
-        supabase.from('movie_watch_status').select('title_id, watched').eq('user_id', userId),
-        supabase.from('episode_watch_status').select('episode_id, watched').eq('user_id', userId),
-      ])
+      const [titlesRes, episodesRes, movieStatusRes, episodeStatusRes, movieLogRes, episodeLogRes] =
+        await Promise.all([
+          supabase
+            .from('titles')
+            .select('id, tmdb_id, type, name_ko, name_en, release_date, poster_path, phase')
+            .order('release_date'),
+          supabase
+            .from('episodes')
+            .select('id, title_id, season_number, episode_number, name_ko, name_en, air_date')
+            .order('season_number')
+            .order('episode_number'),
+          supabase.from('movie_watch_status').select('title_id, watched').eq('user_id', userId),
+          supabase.from('episode_watch_status').select('episode_id, watched').eq('user_id', userId),
+          supabase.from('movie_watch_log').select('title_id').eq('user_id', userId),
+          supabase.from('episode_watch_log').select('episode_id').eq('user_id', userId),
+        ])
 
       setTitles(titlesRes.data ?? [])
 
@@ -47,39 +67,151 @@ function useChecklist() {
           (episodeStatusRes.data ?? []).map((row) => [row.episode_id, row.watched]),
         ),
       )
+      setMovieWatchCounts(
+        countBy((movieLogRes.data ?? []).map((row) => ({ key: row.title_id }))),
+      )
+      setEpisodeWatchCounts(
+        countBy((episodeLogRes.data ?? []).map((row) => ({ key: row.episode_id }))),
+      )
       setLoading(false)
     }
 
     load()
   }, [userId])
 
-  // watch_log(재시청 이력) 기록은 "다시 봤어요" 기능 이슈에서 같이 붙일 예정 — 여기서는 watch_status만 갱신한다.
-  const toggleMovie = useCallback(
-    async (titleId: string, watched: boolean) => {
-      if (!userId) return
-      setWatchedMovies((prev) => ({ ...prev, [titleId]: watched }))
-      await supabase.from('movie_watch_status').upsert({
-        user_id: userId,
-        title_id: titleId,
-        watched,
-        updated_at: new Date().toISOString(),
-      })
+  // 시청 기록(log)이 유일한 원천이다 — "봤음" 여부는 로그가 하나라도 있는지로 결정된다.
+  // 처음 기록하는 거면 movie_watch_status도 watched: true로 맞춰준다.
+  const recordMovieWatch = useCallback(
+    async (titleId: string) => {
+      if (!userId) return null
+      const { data } = await supabase
+        .from('movie_watch_log')
+        .insert({ user_id: userId, title_id: titleId })
+        .select('id')
+        .single()
+      if (!data) return null
+
+      setMovieWatchCounts((prev) => ({ ...prev, [titleId]: (prev[titleId] ?? 0) + 1 }))
+
+      if (!watchedMovies[titleId]) {
+        setWatchedMovies((prev) => ({ ...prev, [titleId]: true }))
+        await supabase.from('movie_watch_status').upsert({
+          user_id: userId,
+          title_id: titleId,
+          watched: true,
+          updated_at: new Date().toISOString(),
+        })
+      }
+
+      return data.id
+    },
+    [userId, watchedMovies],
+  )
+
+  const recordEpisodeWatch = useCallback(
+    async (episodeId: string) => {
+      if (!userId) return null
+      const { data } = await supabase
+        .from('episode_watch_log')
+        .insert({ user_id: userId, episode_id: episodeId })
+        .select('id')
+        .single()
+      if (!data) return null
+
+      setEpisodeWatchCounts((prev) => ({ ...prev, [episodeId]: (prev[episodeId] ?? 0) + 1 }))
+
+      if (!watchedEpisodes[episodeId]) {
+        setWatchedEpisodes((prev) => ({ ...prev, [episodeId]: true }))
+        await supabase.from('episode_watch_status').upsert({
+          user_id: userId,
+          episode_id: episodeId,
+          watched: true,
+          updated_at: new Date().toISOString(),
+        })
+      }
+
+      return data.id
+    },
+    [userId, watchedEpisodes],
+  )
+
+  const updateMovieLog = useCallback(
+    async (logId: string, entry: { rating: number | null; comment: string | null }) => {
+      await supabase.from('movie_watch_log').update(entry).eq('id', logId)
+    },
+    [],
+  )
+
+  const updateEpisodeLog = useCallback(
+    async (logId: string, entry: { rating: number | null; comment: string | null }) => {
+      await supabase.from('episode_watch_log').update(entry).eq('id', logId)
+    },
+    [],
+  )
+
+  const fetchMovieLogEntries = useCallback(
+    async (titleId: string): Promise<WatchLogEntry[]> => {
+      if (!userId) return []
+      const { data } = await supabase
+        .from('movie_watch_log')
+        .select('id, watched_at, rating, comment')
+        .eq('user_id', userId)
+        .eq('title_id', titleId)
+        .order('watched_at', { ascending: false })
+      return data ?? []
     },
     [userId],
   )
 
-  const toggleEpisode = useCallback(
-    async (episodeId: string, watched: boolean) => {
-      if (!userId) return
-      setWatchedEpisodes((prev) => ({ ...prev, [episodeId]: watched }))
-      await supabase.from('episode_watch_status').upsert({
-        user_id: userId,
-        episode_id: episodeId,
-        watched,
-        updated_at: new Date().toISOString(),
-      })
+  const fetchEpisodeLogEntries = useCallback(
+    async (episodeId: string): Promise<WatchLogEntry[]> => {
+      if (!userId) return []
+      const { data } = await supabase
+        .from('episode_watch_log')
+        .select('id, watched_at, rating, comment')
+        .eq('user_id', userId)
+        .eq('episode_id', episodeId)
+        .order('watched_at', { ascending: false })
+      return data ?? []
     },
     [userId],
+  )
+
+  // 기록을 지우면 카운트가 줄고, 0개가 되면 watch_status도 다시 false로 되돌린다.
+  const deleteMovieLogEntry = useCallback(
+    async (titleId: string, logId: string) => {
+      if (!userId) return
+      await supabase.from('movie_watch_log').delete().eq('id', logId)
+      const newCount = Math.max((movieWatchCounts[titleId] ?? 1) - 1, 0)
+      setMovieWatchCounts((prev) => ({ ...prev, [titleId]: newCount }))
+      if (newCount === 0) {
+        setWatchedMovies((prev) => ({ ...prev, [titleId]: false }))
+        await supabase
+          .from('movie_watch_status')
+          .update({ watched: false, updated_at: new Date().toISOString() })
+          .eq('user_id', userId)
+          .eq('title_id', titleId)
+      }
+    },
+    [userId, movieWatchCounts],
+  )
+
+  const deleteEpisodeLogEntry = useCallback(
+    async (episodeId: string, logId: string) => {
+      if (!userId) return
+      await supabase.from('episode_watch_log').delete().eq('id', logId)
+      const newCount = Math.max((episodeWatchCounts[episodeId] ?? 1) - 1, 0)
+      setEpisodeWatchCounts((prev) => ({ ...prev, [episodeId]: newCount }))
+      if (newCount === 0) {
+        setWatchedEpisodes((prev) => ({ ...prev, [episodeId]: false }))
+        await supabase
+          .from('episode_watch_status')
+          .update({ watched: false, updated_at: new Date().toISOString() })
+          .eq('user_id', userId)
+          .eq('episode_id', episodeId)
+      }
+    },
+    [userId, episodeWatchCounts],
   )
 
   return {
@@ -87,9 +219,17 @@ function useChecklist() {
     episodesByTitleId,
     watchedMovies,
     watchedEpisodes,
+    movieWatchCounts,
+    episodeWatchCounts,
     loading,
-    toggleMovie,
-    toggleEpisode,
+    recordMovieWatch,
+    recordEpisodeWatch,
+    updateMovieLog,
+    updateEpisodeLog,
+    fetchMovieLogEntries,
+    fetchEpisodeLogEntries,
+    deleteMovieLogEntry,
+    deleteEpisodeLogEntry,
   }
 }
 
