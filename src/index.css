@@ -149,6 +149,13 @@ h2 {
     font-size: 20px;
   }
 }
+
+/* 로그인/회원가입 화면의 브랜드 타이틀 — 체크리스트 화면 h1과 같은 톤 + 은은한 글로우 */
+.brand-title {
+  font-weight: 700;
+  color: var(--accent);
+  text-shadow: 0 4px 24px color-mix(in srgb, var(--accent) 45%, transparent);
+}
 p {
   margin: 0;
 }
