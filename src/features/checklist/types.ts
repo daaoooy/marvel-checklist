@@ -1,0 +1,20 @@
+export type Title = {
+  id: string
+  tmdb_id: number
+  type: 'movie' | 'series'
+  name_ko: string | null
+  name_en: string
+  release_date: string
+  poster_path: string | null
+  phase: number | null
+}
+
+export type Episode = {
+  id: string
+  title_id: string
+  season_number: number
+  episode_number: number
+  name_ko: string | null
+  name_en: string
+  air_date: string | null
+}
