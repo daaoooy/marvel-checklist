@@ -21,9 +21,11 @@ create table public.titles (
   backdrop_path text,
   runtime integer,
   status text,
-  -- MCU Phase, 인유니버스 타임라인 순서. TMDB에 없는 데이터라 직접 큐레이션해서 채움.
+  -- MCU Phase, 인유니버스 타임라인 순서/시대 구간. TMDB에 없는 데이터라 직접 큐레이션해서 채움.
+  -- timeline_era는 앤솔로지/멀티버스물이나 공식 연도 미확정 작품의 경우 null (scripts/mcu-timeline.mjs 참고).
   phase integer,
-  timeline_order integer
+  timeline_order integer,
+  timeline_era text
 );
 
 alter table public.titles enable row level security;

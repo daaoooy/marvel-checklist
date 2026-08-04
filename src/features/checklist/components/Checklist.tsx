@@ -141,14 +141,33 @@ function Checklist({ onLogout }: ChecklistProps) {
         )
       : filteredTitles
 
-  // phase가 아직 없는(큐레이션 전) 작품은 0번 그룹("미분류")으로 묶는다.
+  // 개봉순일 때만 페이즈로 그룹핑한다. 페이즈는 제작/개봉 기준 구분이라 내용순(시대순)과는
+  // 경계가 어긋나기 때문에, 내용순일 땐 그룹 없이 하나의 타임라인으로 쭉 보여준다.
   const titlesByPhase = new Map<number, Title[]>()
-  for (const title of sortedTitles) {
-    const phase = title.phase ?? 0
-    if (!titlesByPhase.has(phase)) titlesByPhase.set(phase, [])
-    titlesByPhase.get(phase)?.push(title)
+  if (sortOrder === 'release') {
+    for (const title of sortedTitles) {
+      const phase = title.phase ?? 0
+      if (!titlesByPhase.has(phase)) titlesByPhase.set(phase, [])
+      titlesByPhase.get(phase)?.push(title)
+    }
   }
   const phaseKeys = Array.from(titlesByPhase.keys()).sort((a, b) => a - b)
+
+  // 내용순일 때 시대 구간(timeline_era)으로 묶는다. era가 없는 작품(공식 연도 미확정,
+  // 앤솔로지/멀티버스물 등)은 새 헤더를 만들지 않고 현재 구간에 그대로 이어붙인다.
+  const timelineSegments: { label: string | null; titles: Title[] }[] = []
+  if (sortOrder === 'timeline') {
+    for (const title of sortedTitles) {
+      const currentSegment = timelineSegments[timelineSegments.length - 1]
+      if (title.timeline_era && title.timeline_era !== currentSegment?.label) {
+        timelineSegments.push({ label: title.timeline_era, titles: [title] })
+      } else if (currentSegment) {
+        currentSegment.titles.push(title)
+      } else {
+        timelineSegments.push({ label: null, titles: [title] })
+      }
+    }
+  }
 
   const totalMovies = titles.filter((title) => title.type === 'movie').length
   const watchedMovieCount = titles.filter(
@@ -191,29 +210,57 @@ function Checklist({ onLogout }: ChecklistProps) {
         <SortToggle sortOrder={sortOrder} onChange={setSortOrder} />
       </div>
       {filteredTitles.length === 0 && <p className="status">조건에 맞는 작품이 없어요</p>}
-      {phaseKeys.map((phase) => (
-        <section key={phase} className="flex flex-col gap-2">
-          <h2 className="text-lg">{phase === 0 ? '미분류' : `페이즈 ${phase}`}</h2>
-          <ul className="flex flex-col">
-            {titlesByPhase.get(phase)?.map((title) => (
-              <ChecklistItem
-                key={title.id}
-                title={title}
-                watched={!!watchedMovies[title.id]}
-                movieWatchCount={movieWatchCounts[title.id] ?? 0}
-                onRecordMovieWatch={handleRecordMovieWatch}
-                onOpenMovieHistory={handleOpenMovieHistory}
-                onOpenDetail={setDetailTarget}
-                episodes={episodesByTitleId[title.id] ?? []}
-                watchedEpisodes={watchedEpisodes}
-                episodeWatchCounts={episodeWatchCounts}
-                onRecordEpisodeWatch={handleRecordEpisodeWatch}
-                onOpenEpisodeHistory={handleOpenEpisodeHistory}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
+      {sortOrder === 'timeline' ? (
+        timelineSegments.map((segment, index) => (
+          <section key={segment.label ?? `무라벨-${index}`} className="flex flex-col gap-2">
+            {segment.label && <h2 className="text-lg">{segment.label}</h2>}
+            <ul className="flex flex-col">
+              {segment.titles.map((title) => (
+                <ChecklistItem
+                  key={title.id}
+                  title={title}
+                  sortOrder={sortOrder}
+                  watched={!!watchedMovies[title.id]}
+                  movieWatchCount={movieWatchCounts[title.id] ?? 0}
+                  onRecordMovieWatch={handleRecordMovieWatch}
+                  onOpenMovieHistory={handleOpenMovieHistory}
+                  onOpenDetail={setDetailTarget}
+                  episodes={episodesByTitleId[title.id] ?? []}
+                  watchedEpisodes={watchedEpisodes}
+                  episodeWatchCounts={episodeWatchCounts}
+                  onRecordEpisodeWatch={handleRecordEpisodeWatch}
+                  onOpenEpisodeHistory={handleOpenEpisodeHistory}
+                />
+              ))}
+            </ul>
+          </section>
+        ))
+      ) : (
+        phaseKeys.map((phase) => (
+          <section key={phase} className="flex flex-col gap-2">
+            <h2 className="text-lg">{phase === 0 ? '미분류' : `페이즈 ${phase}`}</h2>
+            <ul className="flex flex-col">
+              {titlesByPhase.get(phase)?.map((title) => (
+                <ChecklistItem
+                  key={title.id}
+                  title={title}
+                  sortOrder={sortOrder}
+                  watched={!!watchedMovies[title.id]}
+                  movieWatchCount={movieWatchCounts[title.id] ?? 0}
+                  onRecordMovieWatch={handleRecordMovieWatch}
+                  onOpenMovieHistory={handleOpenMovieHistory}
+                  onOpenDetail={setDetailTarget}
+                  episodes={episodesByTitleId[title.id] ?? []}
+                  watchedEpisodes={watchedEpisodes}
+                  episodeWatchCounts={episodeWatchCounts}
+                  onRecordEpisodeWatch={handleRecordEpisodeWatch}
+                  onOpenEpisodeHistory={handleOpenEpisodeHistory}
+                />
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
 
       {activeLog && (
         <RatingModal
