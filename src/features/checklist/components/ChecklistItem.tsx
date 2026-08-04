@@ -2,15 +2,18 @@ import { useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
+  CircleHelp,
   RotateCcw,
   Square,
   SquareCheck,
 } from "lucide-react";
 import { getTmdbPosterUrl } from "@/lib/tmdb";
 import { getNames, type Episode, type Title } from "../types";
+import type { SortOrder } from "./SortToggle";
 
 type ChecklistItemProps = {
   title: Title;
+  sortOrder: SortOrder;
   watched: boolean;
   movieWatchCount: number;
   onRecordMovieWatch: (titleId: string, name: string) => void;
@@ -25,6 +28,7 @@ type ChecklistItemProps = {
 
 function ChecklistItem({
   title,
+  sortOrder,
   watched,
   movieWatchCount,
   onRecordMovieWatch,
@@ -37,7 +41,53 @@ function ChecklistItem({
   onOpenEpisodeHistory,
 }: ChecklistItemProps) {
   const [expanded, setExpanded] = useState(false);
+  const [eraNoticeOpen, setEraNoticeOpen] = useState(false);
   const { primary: name, secondary: nameEn } = getNames(title);
+
+  // 내용순 정렬일 때, 인유니버스 시점을 공식적으로 확정할 수 없는 작품(앤솔로지·멀티버스·미개봉 등)에는
+  // 시대 구간 헤더 대신 이 작은 배지로 이유를 안내한다. 데스크톱은 hover(title 속성)로,
+  // 모바일은 탭 시 토글되는 말풍선으로 같은 안내를 보여준다.
+  const showTimelineEraNotice =
+    sortOrder === "timeline" && title.timeline_order !== null && !title.timeline_era;
+  const timelineEraNotice = showTimelineEraNotice ? (
+    <span className="relative inline-flex shrink-0">
+      <span
+        role="button"
+        tabIndex={0}
+        onClick={(event) => {
+          event.stopPropagation();
+          setEraNoticeOpen((value) => !value);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            event.stopPropagation();
+            setEraNoticeOpen((value) => !value);
+          }
+        }}
+        onBlur={() => setEraNoticeOpen(false)}
+        className="flex items-center opacity-50"
+      >
+        <CircleHelp size={13}>
+          <title>공식 인유니버스 시점 정보 없음 (앤솔로지/멀티버스물이거나 아직 공개되지 않은 작품)</title>
+        </CircleHelp>
+      </span>
+      {eraNoticeOpen && (
+        <span className="absolute top-full left-0 z-10 mt-1 w-48 rounded bg-(--code-bg) p-2 text-xs leading-snug whitespace-normal shadow-md">
+          공식 인유니버스 시점 정보 없음
+          (앤솔로지/멀티버스물이거나 아직 공개되지 않은 작품)
+        </span>
+      )}
+    </span>
+  ) : null;
+
+  // release_date가 아직 안 지났으면 미개봉/미공개 작품 — 정렬 방식과 무관하게 항상 표시.
+  const isUpcoming = title.release_date > new Date().toISOString().slice(0, 10);
+  const upcomingBadge = isUpcoming ? (
+    <span className="shrink-0 rounded-full bg-(--code-bg) px-1.5 py-1 text-[10px] leading-none whitespace-nowrap opacity-70">
+      공개 예정
+    </span>
+  ) : null;
 
   const poster = title.poster_path ? (
     <img
@@ -59,7 +109,11 @@ function ChecklistItem({
         >
           {poster}
           <div className="min-w-0 flex-1">
-            <p className="truncate">{name}</p>
+            <div className="flex min-w-0 items-center gap-1">
+              <p className="min-w-0 truncate">{name}</p>
+              {upcomingBadge}
+              {timelineEraNotice}
+            </div>
             {nameEn && <p className="truncate text-xs opacity-50">{nameEn}</p>}
           </div>
         </button>
@@ -112,7 +166,11 @@ function ChecklistItem({
         >
           {poster}
           <div className="min-w-0 flex-1">
-            <p className="truncate">{name}</p>
+            <div className="flex min-w-0 items-center gap-1">
+              <p className="min-w-0 truncate">{name}</p>
+              {upcomingBadge}
+              {timelineEraNotice}
+            </div>
             {nameEn && <p className="truncate text-xs opacity-50">{nameEn}</p>}
           </div>
         </button>
