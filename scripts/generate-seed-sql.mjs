@@ -2,7 +2,7 @@
 // tmdb:fetch로 데이터를 새로 받을 때마다 다시 실행해서 seed.sql을 갱신한다.
 // 실행: pnpm db:generate-seed
 import { readFile, writeFile } from 'node:fs/promises';
-import { getPhase, MCU_TIMELINE_ORDER } from './mcu-timeline.mjs';
+import { getEra, getPhase, MCU_TIMELINE_ORDER } from './mcu-timeline.mjs';
 
 function sqlValue(value) {
   if (value === null || value === undefined) return 'null';
@@ -30,6 +30,7 @@ function buildTitlesInsert(titles) {
     'status',
     'phase',
     'timeline_order',
+    'timeline_era',
   ];
 
   const missingFromTimeline = titles
@@ -47,6 +48,7 @@ function buildTitlesInsert(titles) {
       ...title,
       phase: getPhase(title.release_date),
       timeline_order: timelineIndex === -1 ? null : timelineIndex + 1,
+      timeline_era: getEra(title.tmdb_id),
     };
     const values = columns.map((column) =>
       column === 'release_date' ? sqlDate(computed[column]) : sqlValue(computed[column]),

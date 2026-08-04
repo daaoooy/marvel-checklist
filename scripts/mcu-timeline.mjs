@@ -20,7 +20,7 @@ export function getPhase(releaseDate) {
 }
 
 // 인유니버스 타임라인(내용) 순서 — tmdb_id를 극중 시간순으로 나열, 배열 인덱스+1이 timeline_order가 된다.
-// 앤솔로지/멀티버스물(What If...?, I Am Groot, Marvel Zombies, Eyes of Wakanda)은 명확한 단일 시점이 없어
+// 앤솔로지/멀티버스물(What If...?, Marvel Zombies, Eyes of Wakanda)은 명확한 단일 시점이 없어
 // 관련 있는 작품 근처에 임의로 배치함 — 정확도가 떨어질 수 있는 항목이니 필요시 재검토할 것.
 export const MCU_TIMELINE_ORDER = [
   1771, // Captain America: The First Avenger
@@ -35,6 +35,7 @@ export const MCU_TIMELINE_ORDER = [
   100402, // Captain America: The Winter Soldier
   118340, // Guardians of the Galaxy
   283995, // Guardians of the Galaxy Vol. 2
+  232125, // I Am Groot — 짧은 에피소드 모음. 공식 확정 연도는 없지만 가디언즈 오브 갤럭시 Vol. 2 직후로 추정
   99861, // Avengers: Age of Ultron
   102899, // Ant-Man
   271110, // Captain America: Civil War
@@ -59,7 +60,6 @@ export const MCU_TIMELINE_ORDER = [
   453395, // Doctor Strange in the Multiverse of Madness
   92782, // Ms. Marvel
   616037, // Thor: Love and Thunder
-  232125, // I Am Groot — 짧은 에피소드 모음, 가디언즈 관련 근처로 임의 배치
   92783, // She-Hulk: Attorney at Law
   894205, // Werewolf by Night
   505642, // Black Panther: Wakanda Forever
@@ -87,3 +87,47 @@ export const MCU_TIMELINE_ORDER = [
   1003598, // Avengers: Secret Wars
   1386618, // Black Panther 3
 ]
+
+// 인유니버스 시대 구간 — Marvel 공식 타임라인북(Phase 1~4)과 극중 자막/대사(Phase 5) 기준으로 조사해 나눔.
+// MCU_TIMELINE_ORDER 상에서 각 시대가 "시작하는" tmdb_id를 기준점으로 삼는다(그 지점부터 다음 경계 전까지 같은 시대).
+const MCU_ERA_BOUNDARIES = [
+  { label: '2차대전 시대', startTmdbId: 1771 }, // Captain America: The First Avenger (1943~45)
+  { label: '현대 MCU 여명기 (1995~2012)', startTmdbId: 299537 }, // Captain Marvel (1995)
+  { label: '확장기 (2013~2017)', startTmdbId: 76338 }, // Thor: The Dark World (2013)
+  { label: '타노스의 위협 (2018)', startTmdbId: 299536 }, // Avengers: Infinity War
+  { label: '블립과 그 여파 (2018~2024)', startTmdbId: 299534 }, // Avengers: Endgame
+  { label: '멀티버스 사가 개막 (2024~2025)', startTmdbId: 566525 }, // Shang-Chi and the Legend of the Ten Rings
+  { label: '멀티버스 사가 전개 (2025~2027)', startTmdbId: 640146 }, // Ant-Man and the Wasp: Quantumania
+]
+
+// 공식 인유니버스 연도가 없거나(미개봉·미확정) 단일 시대로 묶기 부적절한(앤솔로지·멀티버스·다른 지구 배경) 작품.
+// 화면에서 시대 구간 헤더 없이 원래 위치 그대로 표시된다.
+const NO_ERA_TMDB_IDS = new Set([
+  91363, // What If...? — 멀티버스 앤솔로지, 단일 시점 없음
+  241388, // Eyes of Wakanda — 역사 앤솔로지, 여러 시대에 걸침
+  138505, // Marvel Zombies — 얼터너티브 리얼리티
+  617126, // The Fantastic 4: First Steps — 다른 지구(Earth-828) 배경, 연도 자체가 무의미
+  // 아래는 조사 시점(2026-08) 기준 공식 인유니버스 연도가 확정 발표되지 않음
+  114471, // Ironheart
+  198178, // Wonder Man
+  1439930, // The Punisher: One Last Kill
+  969681, // Spider-Man: Brand New Day
+  213375, // VisionQuest
+  1003596, // Avengers: Doomsday
+  1003598, // Avengers: Secret Wars
+  1386618, // Black Panther 3
+])
+
+export function getEra(tmdbId) {
+  if (NO_ERA_TMDB_IDS.has(tmdbId)) return null
+  const index = MCU_TIMELINE_ORDER.indexOf(tmdbId)
+  if (index === -1) return null
+
+  let currentLabel = null
+  for (const { label, startTmdbId } of MCU_ERA_BOUNDARIES) {
+    const boundaryIndex = MCU_TIMELINE_ORDER.indexOf(startTmdbId)
+    if (boundaryIndex > index) break
+    currentLabel = label
+  }
+  return currentLabel
+}
