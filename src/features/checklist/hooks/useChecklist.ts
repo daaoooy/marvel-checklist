@@ -44,7 +44,7 @@ function useChecklist() {
           supabase
             .from('titles')
             .select(
-              'id, tmdb_id, type, name_ko, name_en, overview_ko, overview_en, release_date, poster_path, backdrop_path, runtime, status, phase, timeline_order',
+              'id, tmdb_id, type, name_ko, name_en, overview_ko, overview_en, release_date, poster_path, backdrop_path, runtime, status, phase, timeline_order, timeline_era',
             )
             .order('release_date'),
           supabase
