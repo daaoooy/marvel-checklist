@@ -101,7 +101,11 @@ function ChecklistItem({
 
   if (title.type === "movie") {
     return (
-      <li className="flex items-center gap-3 border-b border-(--border) py-3">
+      <li
+        className={`flex items-center gap-3 border-b border-(--border) py-3 ${
+          watched ? "opacity-60" : ""
+        }`}
+      >
         <button
           type="button"
           onClick={() => onOpenDetail(title)}
@@ -200,7 +204,9 @@ function ChecklistItem({
             return (
               <li
                 key={episode.id}
-                className="flex items-center gap-3 border-b border-(--border) py-2 text-sm last:border-none"
+                className={`flex items-center gap-3 border-b border-(--border) py-2 text-sm last:border-none ${
+                  episodeWatched ? "opacity-60" : ""
+                }`}
               >
                 {episode.still_path ? (
                   <img
