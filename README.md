@@ -1,32 +1,66 @@
-# React + TypeScript + Vite
+# MCU Watch List
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+마블 시네마틱 유니버스(MCU) 극장판 영화 + 디즈니+ 드라마 시리즈의 시청 여부를 체크하는 웹 서비스.
 
-Currently, two official plugins are available:
+> 팬이 만든 비공식 사이드 프로젝트. Marvel Studios/Disney와 관련 없음.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+<br/>
 
-## React Compiler
+## 주요 기능
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- 영화 + 드라마(에피소드 단위) 시청 체크, 시즌 단위 일괄 체크 가능
+- 재시청 기록 — 몇 번 봤는지, 시청마다 평점/코멘트(선택) 남길 수 있음. 기록 수정/삭제도 가능
+- 진행률 표시, 페이즈별 그룹핑, 필터(안 본 것만 / 영화·드라마 / 시청 등급)
+- 개봉순/내용순(인유니버스 타임라인) 정렬 + "다음 볼 작품" 추천
+- 메인 스토리 필수/선택 관람/건너뛰기 가능 등급 표시 (사유 안내 포함)
+- 개봉 미확정작은 "공개 예정", 날짜 확정작은 D-day 카운트다운
+- 한국어/영어 전환, 라이트/다크 테마 수동 전환
 
-## Expanding the Oxlint configuration
+<br/>
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## 기술 스택
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+- **프론트엔드**: React + Vite + TypeScript, Tailwind CSS
+- **백엔드**: Supabase (Postgres + Auth). 별도 서버 코드 없음
+- **데이터**: [TMDB](https://www.themoviedb.org/) API로 영화/드라마/에피소드 메타데이터·포스터 수집
+
+> This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+<br/>
+
+## 로컬 실행
+
+```bash
+pnpm install
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+1. [Supabase](https://supabase.com)에서 프로젝트 생성 후, `.env.example` 참고해서 `.env.local`에 값 입력
+
+   ```
+   VITE_SUPABASE_URL=
+   VITE_SUPABASE_ANON_KEY=
+   ```
+
+2. Supabase 대시보드 SQL Editor에서 `supabase/schema.sql` → `supabase/seed.sql` 순서로 실행
+3. 개발 서버 실행
+
+   ```bash
+   pnpm dev
+   ```
+
+<br/>
+
+### 기타 명령어
+
+```bash
+pnpm build             # 프로덕션 빌드
+pnpm lint              # oxlint
+pnpm tmdb:fetch        # TMDB에서 영화/드라마/에피소드 목록 재수집 (TMDB_READ_ACCESS_TOKEN 필요)
+pnpm db:generate-seed  # 수집한 JSON을 supabase/seed.sql로 재생성
+```
+
+<br/>
+
+## 더 자세한 내용
+
+설계 배경, 결정 경위, 알려진 한계는 [`src/docs/`](./src/docs)에 정리해둠. 전체 흐름은 [`project-kickoff.md`](./src/docs/project-kickoff.md)부터 보면 됨.

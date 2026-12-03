@@ -18,7 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **확정된 기술 스택**
 - 프론트엔드: React + Vite + TypeScript
 - 백엔드: Supabase (Postgres DB + Auth), 별도 서버 코드 없음
-- 인증: Supabase Auth. 기본은 아이디 + 비밀번호 + 이름 (`src/features/auth/components/Login.tsx`) — 아이디를 실제 발송되지 않는 가짜 이메일(`{아이디}@mcu-watch-list.dev`)로 변환해 Supabase의 이메일/비밀번호 인증을 그대로 사용, 이메일 발송이 없어 도메인/SMTP 설정과 무관하게 바로 동작. 매직링크(이메일 링크 클릭 시 자동 로그인)를 보조 로그인 수단으로 병행 지원 — 단, 로그인 시도 기기와 메일 확인 기기가 다르면 시도한 기기는 로그인되지 않는 한계가 있음(감수하고 유지). OTP 코드 직접 입력 방식은 Custom SMTP+도메인 인증이 필요해 제외. 카카오 로그인도 시도했으나 원인 미확인 `KOE205` 에러가 계속 발생해 보류 (동의항목 설정 문제는 아닌 것으로 확인됨) (상세 경위는 `src/docs/authentication.md` 참고)
+- 인증: Supabase Auth. 기본은 이름 + 생년월일(8자리)만으로 로그인 (`src/features/auth/components/Login.tsx`, `src/features/auth/lib/syntheticCredentials.ts`) — 둘을 합쳐 SHA-256으로 해시한 값으로 실제 발송되지 않는 가짜 이메일/비밀번호를 결정론적으로 만들어 Supabase의 이메일/비밀번호 인증을 그대로 사용, 이메일 발송이 없어 도메인/SMTP 설정과 무관하게 바로 동작. 별도 비밀번호를 안 만들어도 돼서 더 단순하지만, 이름+생년월일이 같은 두 사람은 구분 안 되고 비밀번호 공간이 좁다는 보안 트레이드오프를 감수한 선택(이전엔 아이디+비밀번호+이름 방식이었음). 매직링크(이메일 링크 클릭 시 자동 로그인)를 보조 로그인 수단으로 병행 지원 — 단, 로그인 시도 기기와 메일 확인 기기가 다르면 시도한 기기는 로그인되지 않는 한계가 있음(감수하고 유지). OTP 코드 직접 입력 방식은 Custom SMTP+도메인 인증이 필요해 제외. 카카오 로그인도 시도했으나 원인 미확인 `KOE205` 에러가 계속 발생해 보류 (동의항목 설정 문제는 아닌 것으로 확인됨) (상세 경위는 `src/docs/authentication.md` 참고)
 - 콘텐츠 범위: MCU 극장판 영화 + 디즈니+ 드라마 시리즈
 - 스타일링: Tailwind CSS (`@tailwindcss/vite` 플러그인 사용, CSS-first 설정 — `src/index.css`에 `@import "tailwindcss";`). 기존 CSS 커스텀 프로퍼티(`--accent`, `--bg` 등)는 그대로 유지하고 레이아웃/스페이싱은 Tailwind 유틸리티 클래스로 작성한다.
 - 폰트: SUIT (가변 폰트, `public/fonts/SUIT-Variable.woff2`). `src/index.css`에 `@font-face` 선언, `--sans`/`--heading` 변수에 최우선으로 지정

@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-08-02 22:02
-> - 최종 업데이트: 2026-08-03 22:30
+> - 최종 업데이트: 2026-12-04 00:00
 > - 핵심 내용 한줄 요약: Supabase(Postgres) 테이블 구조와 시청 체크·재시청 기록·평가/코멘트 설계 결정 사항 정리
 > - 관련 문서: [project-kickoff.md](./project-kickoff.md), [tmdb-integration.md](./tmdb-integration.md)
 
@@ -71,6 +71,7 @@ TMDB 연동으로 콘텐츠 목록(영화/드라마) 수집은 완료된 상태.
 | 컬럼 | 타입 | 설명 |
 | --- | --- | --- |
 | `timeline_order` | int, nullable | MCU 인유니버스 타임라인(내용) 순서. TMDB에 없는 데이터라 직접 큐레이션해서 채움 |
+| `timeline_era` | text, nullable | 내용순 정렬 화면에서 쓰는 인유니버스 시대 구간 라벨(예: "확장기 (2013~2017)", "멀티버스 사가 전개 (2025~2027)") — 이슈 #40에서 추가. `scripts/mcu-timeline.mjs`의 `MCU_ERA_BOUNDARIES`에서 `timeline_order` 상 각 시대가 시작하는 지점을 기준으로 계산. 앤솔로지/멀티버스물이나 공식 연도 미확정 작품(`NO_ERA_TMDB_IDS`)은 null — 화면에서는 시대 구간 헤더 없이 물음표 아이콘으로 이유만 안내 |
 
 개봉순은 기존 `release_date`로 바로 정렬 가능해서 별도 컬럼 불필요.
 
@@ -79,6 +80,19 @@ TMDB 연동으로 콘텐츠 목록(영화/드라마) 수집은 완료된 상태.
 - 내용순 다음 = 최근 본 작품의 `timeline_order`를 기준점으로, 그 이후(같은 값 포함) `timeline_order`를 가진 미체크 작품 중 가장 빠른 것
 - 기준점 작품 자체가 아직 다 안 끝났으면(예: 드라마 시청 중) 기준값과 "같은 값"도 포함(`>=`)하기 때문에 그 작품 자체가 그대로 추천됨 — 보던 거 마저 보라는 의미
 - 아직 아무것도 안 봤으면 정렬 기준 맨 앞 작품을 추천
+
+<br/>
+
+### titles (시청 등급 컬럼 추가)
+
+"정주행할 때 안 봐도 되는 사이드 작품을 알려줬으면 좋겠다"는 요청으로 이슈 [#51](https://github.com/daaoooy/mcu-watch-list/issues/51)에서 추가.
+
+| 컬럼 | 타입 | 설명 |
+| --- | --- | --- |
+| `viewing_tier` | text, not null, default `'required'` | `required`(메인 스토리 필수) / `optional`(선택 관람) / `skip`(건너뛰기 가능) |
+| `viewing_tier_reason` | text, nullable | `optional`/`skip`일 때만 채움 — 왜 그렇게 분류했는지 한 줄 사유. 화면에서 등급 태그 옆 물음표 아이콘으로 안내 |
+
+`phase`/`timeline_order`와 동일하게 TMDB에 없는 데이터라 `scripts/mcu-timeline.mjs`에 직접 큐레이션(`SKIP_TMDB_REASONS`/`OPTIONAL_TMDB_REASONS`)해서 채운다. 분류 기준은 "메인 스토리(어벤져스/타노스-캉-둠 라인)에 직접 연결되는지" — 앤솔로지/멀티버스물과 메인 라인과 접점이 거의 없는 독립 서사는 `skip`, 완전히 스킵하기엔 아깝지만(세계관 떡밥·조연 재등장 등) 필수는 아닌 작품은 `optional`로 분류. 블랙 위도우처럼 언뜻 사이드 스토리 같아도 후속작(발렌티나 서사 → 썬더볼츠* → 둠스데이)에 실제로 이어지는 작품은 `required`로 유지.
 
 <br/><br/>
 
@@ -105,6 +119,7 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 - 로그가 처음 생기면 `*_watch_status.watched`를 `true`로 갱신
 - **시청 기록(개별 log row) 삭제 가능** — "N회 시청" 배지를 누르면 시청 기록 목록(날짜/평점/코멘트)을 보여주고, 각 기록을 개별 삭제할 수 있음. 마지막 남은 기록까지 삭제되면(count가 0이 되면) `*_watch_status.watched`도 다시 `false`로 되돌아감 — 이게 이 데이터 모델에서 유일한 "안 본 걸로 되돌리기" 경로
 - `rating`/`comment`는 각 로그마다 선택적으로 남길 수 있어서, 재시청 때마다 다른 평가/감상을 기록할 수 있음
+- **기록 수정 가능** — 이슈 [#47](https://github.com/daaoooy/mcu-watch-list/issues/47)에서 "N회 시청" 기록 목록에 수정 모드를 추가해서, `watched_at`/`rating`/`comment`를 저장 후에도 한꺼번에 고칠 수 있음 (날짜를 바꾸면 목록 정렬이 바뀔 수 있어서 저장 후 다시 조회해서 갈아치움)
 
 (참고: 처음엔 "체크박스 토글 = watch_status만 갱신, 로그는 별개"로 설계했었으나, 체크 해제 후 재체크 시 의도치 않게 로그가 중복 생성되는 문제와 UX 혼란이 발견되어, 로그를 유일한 원천으로 삼는 지금 구조로 변경함.)
 
@@ -127,7 +142,7 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 
 | 기능 | 데이터 소스 | 비고 |
 | --- | --- | --- |
-| 진행률 표시 | `*_watch_status`에서 `watched = true` count / 전체 count | 전체 기준, 페이즈 기준 둘 다 같은 방식으로 계산 |
+| 진행률 표시 | `*_watch_status`에서 `watched = true` count / 전체 count | 전체 기준, 페이즈 기준 둘 다 같은 방식으로 계산. 이슈 #46에서 미개봉 작품/에피소드는 분모에서 제외하도록 수정(그전까지는 미개봉작도 분모에 포함돼서 진행률이 실제보다 낮게 나오는 버그가 있었음) |
 | 페이즈별 그룹핑 | `titles.phase` | 목록을 Phase 1~6 섹션으로 렌더링 |
 | 필터 (안 본 것만/영화만/드라마만) | `*_watch_status.watched`, `titles.type` | 프론트 상태값, 스키마 변경 없음 |
 | 재시청 배지 ("N회 시청") | `*_watch_log` count | 이미 계획된 로그 테이블 그대로 활용 |
@@ -135,6 +150,9 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 | 제목 다국어 표시 | `titles`/`episodes`의 `name_ko`/`name_en` | 이슈 #34에서 토글 방식을 폐지하고, 한글 제목을 메인으로 + 영어 제목을 작고 연하게 항상 같이 표시하는 방식으로 변경 (`getNames`, `src/features/checklist/types.ts`). 한글 번역이 없으면 영어만 표시 |
 | 영화/드라마 상세 정보 | `titles`의 `overview_ko`/`overview_en`, `backdrop_path`, `runtime`, `status` | 이슈 #34에서 추가. 목록에서 항목 클릭 시 배경 이미지 + 포스터 + 줄거리/러닝타임/상태를 보여주는 모달(`DetailModal`) |
 | 설정 페이지 | `auth.users` (이름은 `user_metadata.name`) | 이슈 #34에서 추가. 톱니바퀴 아이콘 → 모달로 진입. 라이트/다크/시스템 테마 수동 전환, 이름 변경, 로그아웃, 데이터 초기화(`*_watch_log`/`*_watch_status` 삭제), 회원 탈퇴(`delete_user_account()` RPC) 지원 |
+| 드라마 시즌 일괄 체크 | `episodes.season_number` | 이슈 #49에서 추가. 시즌별로 묶어서 "이 시즌 전체 봤음" 버튼 제공, 평점/코멘트 입력 없이 바로 기록만 남김 |
+| D-day 카운트다운 | `titles.release_date`/`status` | 이슈 #50에서 추가. `status`가 `Planned`가 아닌 미개봉 작품은 "공개 예정" 대신 "D-N" 표시 |
+| 시청 등급 태그/필터 | `titles.viewing_tier`/`viewing_tier_reason` | 이슈 #51에서 추가. 위 "titles (시청 등급 컬럼 추가)" 참고 |
 
 <br/><br/>
 
@@ -186,10 +204,20 @@ PK: `(user_id, title_id)` / `(user_id, episode_id)` 복합키
 - **평점 UI 정밀화**: 별 5개 클릭/드래그로 0.1 단위까지 평점을 남길 수 있도록 `StarRating` 컴포넌트 추가, `rating` 컬럼을 `smallint`에서 `numeric(2,1)`로 변경
 - 그 외 스크롤바 커스텀 스타일, 모달 바깥 클릭 시 닫기, 인풋 포커스 색상, 버튼 커서 등 자잘한 UI 폴리싱
 
+이슈 [#46](https://github.com/daaoooy/mcu-watch-list/issues/46)~[#51](https://github.com/daaoooy/mcu-watch-list/issues/51)은 둠스데이 개봉을 앞두고 발견한 자잘한 버그/기능 요청을 한 브랜치에 모아 작업, 전부 완료:
+
+- **#46**: 미개봉 작품을 "봤음"으로 체크할 수 있던 버그 수정(`recordMovieWatch`/`recordEpisodeWatch`에 release 가드 추가) + 진행률 계산에서 미개봉 제외
+- **#47**: 시청 기록에 날짜/평점/코멘트 수정 기능 추가 (위 "movie_watch_log / episode_watch_log" 참고)
+- **#48**: 시청한 영화/에피소드/완결 드라마를 흐리게 표시
+- **#49**: 드라마 시즌 단위 일괄 체크
+- **#50**: D-day 카운트다운 — 겸사겸사 "오늘" 날짜 기준을 UTC에서 로컬 달력 날짜로 수정 (UTC보다 앞선 시간대에서 자정 직후 하루 어긋나던 버그)
+- **#51**: 시청 등급(`viewing_tier`) 태그/필터 — 위 "titles (시청 등급 컬럼 추가)" 참고
+
 <br/><br/>
 
 ## 수정 히스토리
 
+- 2026-12-04 — 이슈 #46~#51 완료 반영. `titles`에 `viewing_tier`/`viewing_tier_reason` 컬럼 추가 — 기존 DB에는 SQL Editor에서 직접 반영 필요
 - 2026-08-03 22:30 — 이슈 #34 완료 반영 (디자인/반응형, 재시청 버그 수정, 진행률 표시 개선, 제목 다국어 표시 변경, 다크모드 수동 전환, 설정 페이지, 상세 정보, 평점 0.1 단위화). `rating` 컬럼 타입 변경(`smallint` → `numeric(2,1)`)과 `delete_user_account()` 함수 추가 — 기존 DB에는 SQL Editor에서 직접 반영 필요
 - 2026-08-03 02:40 — 이슈 #32(다음 볼 작품 추천) 완료 반영. 추천 기준점을 "체크된 것 중 가장 앞선 값"에서 "가장 최근에 실제로 본 작품"으로 변경 — 순서 뒤죽박죽으로 보는 사용자를 고려한 설계 변경
 - 2026-08-03 02:30 — 이슈 #30(개봉순/내용순 정렬) 완료 반영
