@@ -62,6 +62,7 @@ const EXCLUDED_TMDB_IDS = new Set([
   // MCU 이전 (소니/폭스 등 별도 라이선스 시절, 2008년 이전)
   6332, 1130, 10079, 668, 1449, 14611, 1250, 13647, 559, 244888, 1979, 14830,
   14613, 13056, 6549, 101907, 15257,
+  1730724, // The Origin of the Silver Surfer (1999, 비MCU 애니메이션 숏)
   // Marvel One-Shot / Team Thor 등 숏폼 프로모
   76122, 76535, 119569, 211387, 253980, 413279, 441829, 505945, 758025,
   // 비하인드 다큐 / Making of / Assembled / Legends
@@ -73,8 +74,11 @@ const EXCLUDED_TMDB_IDS = new Set([
   1010823, 1010821, 1010820, 1010819, 1010818, 1036996,
   // LEGO Marvel 스페셜, 팟캐스트
   1154598, 1359227, 305165, 318417,
+  332379, // Countdown to Avengers: Doomsday Official Podcast
+  1823245, // VisionQuest Official Podcast
   // 유아용 스핀오프
   127635, 294895, 274388, 297767, 1564058,
+  1750432, // Spidey and the Avengers: Halloween Team-Up!
   // 다른 세계관 (Sacred Timeline 아님)
   138502,
 ]);
