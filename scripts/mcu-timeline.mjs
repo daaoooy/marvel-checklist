@@ -86,6 +86,8 @@ export const MCU_TIMELINE_ORDER = [
   1003596, // Avengers: Doomsday
   1003598, // Avengers: Secret Wars
   1386618, // Black Panther 3
+  1293690, // Untitled X-Men Film
+  1738010, // Ghost Rider
 ]
 
 // 인유니버스 시대 구간 — Marvel 공식 타임라인북(Phase 1~4)과 극중 자막/대사(Phase 5) 기준으로 조사해 나눔.
@@ -116,6 +118,8 @@ const NO_ERA_TMDB_IDS = new Set([
   1003596, // Avengers: Doomsday
   1003598, // Avengers: Secret Wars
   1386618, // Black Panther 3
+  1293690, // Untitled X-Men Film — Plot TBA, 인유니버스 연도 미확정
+  1738010, // Ghost Rider — Plot TBA, 인유니버스 연도 미확정
 ])
 
 export function getEra(tmdbId) {
