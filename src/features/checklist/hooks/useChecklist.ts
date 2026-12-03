@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 import useSession from '@/features/auth/hooks/useSession'
-import type { Episode, Title } from '../types'
+import { isReleased, type Episode, type Title } from '../types'
 
 export type WatchLogEntry = {
   id: string
@@ -25,6 +25,7 @@ function useChecklist() {
   const [titles, setTitles] = useState<Title[]>([])
   const [episodesByTitleId, setEpisodesByTitleId] = useState<Record<string, Episode[]>>({})
   const [episodeIdToTitleId, setEpisodeIdToTitleId] = useState<Record<string, string>>({})
+  const [episodesById, setEpisodesById] = useState<Record<string, Episode>>({})
   const [watchedMovies, setWatchedMovies] = useState<Record<string, boolean>>({})
   const [watchedEpisodes, setWatchedEpisodes] = useState<Record<string, boolean>>({})
   const [movieWatchCounts, setMovieWatchCounts] = useState<Record<string, number>>({})
@@ -44,7 +45,7 @@ function useChecklist() {
           supabase
             .from('titles')
             .select(
-              'id, tmdb_id, type, name_ko, name_en, overview_ko, overview_en, release_date, poster_path, backdrop_path, runtime, status, phase, timeline_order, timeline_era',
+              'id, tmdb_id, type, name_ko, name_en, overview_ko, overview_en, release_date, poster_path, backdrop_path, runtime, status, phase, timeline_order, timeline_era, viewing_tier, viewing_tier_reason',
             )
             .order('release_date'),
           supabase
@@ -64,12 +65,15 @@ function useChecklist() {
 
       const grouped: Record<string, Episode[]> = {}
       const episodeIdToTitleId: Record<string, string> = {}
+      const episodesById: Record<string, Episode> = {}
       for (const episode of episodesRes.data ?? []) {
         ;(grouped[episode.title_id] ??= []).push(episode)
         episodeIdToTitleId[episode.id] = episode.title_id
+        episodesById[episode.id] = episode
       }
       setEpisodesByTitleId(grouped)
       setEpisodeIdToTitleId(episodeIdToTitleId)
+      setEpisodesById(episodesById)
 
       // "최근 본 작품"(화면 표시용)은 재시청을 포함한 가장 최근 시청 활동 기준.
       const allActivity = [
@@ -125,6 +129,9 @@ function useChecklist() {
   const recordMovieWatch = useCallback(
     async (titleId: string) => {
       if (!userId) return null
+      const title = titles.find((candidate) => candidate.id === titleId)
+      if (!title || !isReleased(title.release_date)) return null
+
       const { data } = await supabase
         .from('movie_watch_log')
         .insert({ user_id: userId, title_id: titleId })
@@ -148,12 +155,15 @@ function useChecklist() {
 
       return data.id
     },
-    [userId, watchedMovies],
+    [userId, titles, watchedMovies],
   )
 
   const recordEpisodeWatch = useCallback(
     async (episodeId: string) => {
       if (!userId) return null
+      const episode = episodesById[episodeId]
+      if (!episode || !isReleased(episode.air_date)) return null
+
       const { data } = await supabase
         .from('episode_watch_log')
         .insert({ user_id: userId, episode_id: episodeId })
@@ -178,18 +188,68 @@ function useChecklist() {
 
       return data.id
     },
-    [userId, watchedEpisodes, episodeIdToTitleId],
+    [userId, episodesById, watchedEpisodes, episodeIdToTitleId],
+  )
+
+  // 시즌 전체 일괄 체크용 — 평점/코멘트를 받는 RatingModal 흐름 없이 바로 기록만 남긴다.
+  // 나중에 특정 회차를 평가하고 싶으면 시청 기록 모달에서 수정하면 된다.
+  const recordEpisodesWatch = useCallback(
+    async (episodeIds: string[]) => {
+      if (!userId) return
+      const targetIds = episodeIds.filter((episodeId) => {
+        const episode = episodesById[episodeId]
+        return episode && isReleased(episode.air_date) && !watchedEpisodes[episodeId]
+      })
+      if (targetIds.length === 0) return
+
+      await supabase
+        .from('episode_watch_log')
+        .insert(targetIds.map((episodeId) => ({ user_id: userId, episode_id: episodeId })))
+
+      setEpisodeWatchCounts((prev) => {
+        const next = { ...prev }
+        for (const episodeId of targetIds) next[episodeId] = (next[episodeId] ?? 0) + 1
+        return next
+      })
+      setWatchedEpisodes((prev) => {
+        const next = { ...prev }
+        for (const episodeId of targetIds) next[episodeId] = true
+        return next
+      })
+
+      const parentTitleId = episodeIdToTitleId[targetIds[targetIds.length - 1]]
+      if (parentTitleId) {
+        setLastWatchedTitleId(parentTitleId)
+        setRecommendationAnchorTitleId(parentTitleId)
+      }
+
+      await supabase.from('episode_watch_status').upsert(
+        targetIds.map((episodeId) => ({
+          user_id: userId,
+          episode_id: episodeId,
+          watched: true,
+          updated_at: new Date().toISOString(),
+        })),
+      )
+    },
+    [userId, episodesById, watchedEpisodes, episodeIdToTitleId],
   )
 
   const updateMovieLog = useCallback(
-    async (logId: string, entry: { rating: number | null; comment: string | null }) => {
+    async (
+      logId: string,
+      entry: { rating?: number | null; comment?: string | null; watched_at?: string },
+    ) => {
       await supabase.from('movie_watch_log').update(entry).eq('id', logId)
     },
     [],
   )
 
   const updateEpisodeLog = useCallback(
-    async (logId: string, entry: { rating: number | null; comment: string | null }) => {
+    async (
+      logId: string,
+      entry: { rating?: number | null; comment?: string | null; watched_at?: string },
+    ) => {
       await supabase.from('episode_watch_log').update(entry).eq('id', logId)
     },
     [],
@@ -272,6 +332,7 @@ function useChecklist() {
     loading,
     recordMovieWatch,
     recordEpisodeWatch,
+    recordEpisodesWatch,
     updateMovieLog,
     updateEpisodeLog,
     fetchMovieLogEntries,

@@ -25,7 +25,11 @@ create table public.titles (
   -- timeline_era는 앤솔로지/멀티버스물이나 공식 연도 미확정 작품의 경우 null (scripts/mcu-timeline.mjs 참고).
   phase integer,
   timeline_order integer,
-  timeline_era text
+  timeline_era text,
+  -- 메인 스토리(어벤져스/타노스-캉-둠 라인) 시청 필수 여부. 역시 TMDB에 없는 데이터라
+  -- phase/timeline_order와 같은 방식으로 직접 큐레이션해서 채움 (scripts/mcu-timeline.mjs 참고).
+  viewing_tier text not null default 'required' check (viewing_tier in ('required', 'optional', 'skip')),
+  viewing_tier_reason text
 );
 
 alter table public.titles enable row level security;

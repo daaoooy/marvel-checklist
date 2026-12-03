@@ -3,10 +3,10 @@ import { Settings } from 'lucide-react'
 import useSession from '@/features/auth/hooks/useSession'
 import SettingsModal from '@/features/settings/components/SettingsModal'
 import useChecklist, { type WatchLogEntry } from '../hooks/useChecklist'
-import { getNextUnwatched, type Title } from '../types'
+import { getNextUnwatched, isReleased, type Title } from '../types'
 import ChecklistItem from './ChecklistItem'
 import DetailModal from './DetailModal'
-import FilterBar, { type TypeFilter } from './FilterBar'
+import FilterBar, { type TierFilter, type TypeFilter } from './FilterBar'
 import NextUpCard from './NextUpCard'
 import ProgressBar from './ProgressBar'
 import RatingModal from './RatingModal'
@@ -35,6 +35,7 @@ function Checklist({ onLogout }: ChecklistProps) {
     loading,
     recordMovieWatch,
     recordEpisodeWatch,
+    recordEpisodesWatch,
     updateMovieLog,
     updateEpisodeLog,
     fetchMovieLogEntries,
@@ -47,6 +48,7 @@ function Checklist({ onLogout }: ChecklistProps) {
   const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null)
   const [detailTarget, setDetailTarget] = useState<Title | null>(null)
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
+  const [tierFilter, setTierFilter] = useState<TierFilter>('all')
   const [unwatchedOnly, setUnwatchedOnly] = useState(false)
   const [sortOrder, setSortOrder] = useState<SortOrder>('release')
 
@@ -66,6 +68,10 @@ function Checklist({ onLogout }: ChecklistProps) {
   async function handleRecordEpisodeWatch(episodeId: string, name: string) {
     const logId = await recordEpisodeWatch(episodeId)
     if (logId) setActiveLog({ kind: 'episode', id: logId, name })
+  }
+
+  async function handleRecordEpisodesWatch(episodeIds: string[]) {
+    await recordEpisodesWatch(episodeIds)
   }
 
   function handleSaveLog(rating: number | null, comment: string | null) {
@@ -101,6 +107,24 @@ function Checklist({ onLogout }: ChecklistProps) {
     })
   }
 
+  // 날짜를 바꾸면 목록 정렬(watched_at 내림차순)이 달라질 수 있어서, 로컬에서 끼워 넣지 않고
+  // 다시 조회해서 historyTarget.entries를 갈아치운다.
+  async function handleUpdateHistoryEntry(
+    logId: string,
+    entry: { watched_at: string; rating: number | null; comment: string | null },
+  ) {
+    if (!historyTarget) return
+    if (historyTarget.kind === 'movie') {
+      await updateMovieLog(logId, entry)
+      const entries = await fetchMovieLogEntries(historyTarget.id)
+      setHistoryTarget({ ...historyTarget, entries })
+    } else {
+      await updateEpisodeLog(logId, entry)
+      const entries = await fetchEpisodeLogEntries(historyTarget.id)
+      setHistoryTarget({ ...historyTarget, entries })
+    }
+  }
+
   function isFullyWatched(title: Title) {
     if (title.type === 'movie') return !!watchedMovies[title.id]
     const episodes = episodesByTitleId[title.id] ?? []
@@ -128,6 +152,7 @@ function Checklist({ onLogout }: ChecklistProps) {
 
   const filteredTitles = titles.filter((title) => {
     if (typeFilter !== 'all' && title.type !== typeFilter) return false
+    if (tierFilter !== 'all' && title.viewing_tier !== tierFilter) return false
     if (unwatchedOnly && isFullyWatched(title)) return false
     return true
   })
@@ -169,15 +194,20 @@ function Checklist({ onLogout }: ChecklistProps) {
     }
   }
 
-  const totalMovies = titles.filter((title) => title.type === 'movie').length
-  const watchedMovieCount = titles.filter(
+  // 진행률은 아직 공개 안 된 작품/에피소드를 분모에서 제외한다 — 미공개작은 "봤음" 처리 자체가
+  // 불가능해서(useChecklist의 recordMovieWatch/recordEpisodeWatch 가드) 포함하면 항상 진행률이 깎인다.
+  const releasedTitles = titles.filter((title) => isReleased(title.release_date))
+  const totalMovies = releasedTitles.filter((title) => title.type === 'movie').length
+  const watchedMovieCount = releasedTitles.filter(
     (title) => title.type === 'movie' && watchedMovies[title.id],
   ).length
-  const totalSeries = titles.filter((title) => title.type === 'series').length
-  const watchedSeriesCount = titles.filter(
+  const totalSeries = releasedTitles.filter((title) => title.type === 'series').length
+  const watchedSeriesCount = releasedTitles.filter(
     (title) => title.type === 'series' && isFullyWatched(title),
   ).length
-  const allEpisodes = Object.values(episodesByTitleId).flat()
+  const allEpisodes = Object.values(episodesByTitleId)
+    .flat()
+    .filter((episode) => isReleased(episode.air_date))
   const watchedEpisodeCount = allEpisodes.filter((episode) => watchedEpisodes[episode.id]).length
 
   return (
@@ -199,10 +229,26 @@ function Checklist({ onLogout }: ChecklistProps) {
         overall={{ watched: watchedMovieCount + watchedEpisodeCount, total: totalMovies + allEpisodes.length }}
       />
       <NextUpCard lastWatched={lastWatchedTitle} releaseNext={releaseNext} timelineNext={timelineNext} />
+      <div className="flex items-center gap-3 text-[10px] opacity-70">
+        <span className="flex items-center gap-1">
+          <span className="h-2 w-2 rounded-full bg-(--accent)" />
+          필수
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="h-2 w-2 rounded-full bg-(--optional)" />
+          선택 관람
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="h-2 w-2 rounded-full bg-(--text)" />
+          건너뛰기 가능
+        </span>
+      </div>
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         <FilterBar
           typeFilter={typeFilter}
           onTypeFilterChange={setTypeFilter}
+          tierFilter={tierFilter}
+          onTierFilterChange={setTierFilter}
           unwatchedOnly={unwatchedOnly}
           onUnwatchedOnlyChange={setUnwatchedOnly}
         />
@@ -229,6 +275,7 @@ function Checklist({ onLogout }: ChecklistProps) {
                   watchedEpisodes={watchedEpisodes}
                   episodeWatchCounts={episodeWatchCounts}
                   onRecordEpisodeWatch={handleRecordEpisodeWatch}
+                  onRecordEpisodesWatch={handleRecordEpisodesWatch}
                   onOpenEpisodeHistory={handleOpenEpisodeHistory}
                 />
               ))}
@@ -254,6 +301,7 @@ function Checklist({ onLogout }: ChecklistProps) {
                   watchedEpisodes={watchedEpisodes}
                   episodeWatchCounts={episodeWatchCounts}
                   onRecordEpisodeWatch={handleRecordEpisodeWatch}
+                  onRecordEpisodesWatch={handleRecordEpisodesWatch}
                   onOpenEpisodeHistory={handleOpenEpisodeHistory}
                 />
               ))}
@@ -275,6 +323,7 @@ function Checklist({ onLogout }: ChecklistProps) {
           name={historyTarget.name}
           entries={historyTarget.entries}
           onDelete={handleDeleteHistoryEntry}
+          onUpdateEntry={handleUpdateHistoryEntry}
           onClose={() => setHistoryTarget(null)}
         />
       )}
