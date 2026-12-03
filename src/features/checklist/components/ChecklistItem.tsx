@@ -8,7 +8,7 @@ import {
   SquareCheck,
 } from "lucide-react";
 import { getTmdbPosterUrl } from "@/lib/tmdb";
-import { getNames, isReleased, type Episode, type Title } from "../types";
+import { daysUntil, getNames, isReleased, type Episode, type Title } from "../types";
 import type { SortOrder } from "./SortToggle";
 
 type ChecklistItemProps = {
@@ -84,10 +84,13 @@ function ChecklistItem({
   ) : null;
 
   // release_date가 아직 안 지났으면 미개봉/미공개 작품 — 정렬 방식과 무관하게 항상 표시.
+  // status가 "Planned"면 날짜가 아직 안 굳어서 밀릴 수 있으니 "공개 예정"으로 두고,
+  // 그보다 진행된 상태(Post Production 등)면 날짜가 확정됐다고 보고 D-day를 보여준다.
   const isUpcoming = !isReleased(title.release_date);
+  const hasConfirmedDate = isUpcoming && title.status !== null && title.status !== "Planned";
   const upcomingBadge = isUpcoming ? (
     <span className="shrink-0 rounded-full bg-(--code-bg) px-1.5 py-1 text-[10px] leading-none whitespace-nowrap opacity-70">
-      공개 예정
+      {hasConfirmedDate ? `D-${daysUntil(title.release_date)}` : "공개 예정"}
     </span>
   ) : null;
 

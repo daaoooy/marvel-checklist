@@ -9,11 +9,29 @@ export function getOverview(item: { overview_ko: string | null; overview_en: str
   return item.overview_ko ?? item.overview_en
 }
 
+// 사용자의 로컬 달력 기준 "오늘" 날짜(YYYY-MM-DD). toISOString()은 UTC 기준이라
+// 한국처럼 UTC보다 앞선 시간대에서는 자정 지난 직후 하루 전으로 잘못 나오는 문제가 있어 피한다.
+function todayDateString(): string {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 // 날짜가 없거나(미정) 아직 안 지났으면 미개봉/미공개로 취급한다. movie는 release_date,
 // episode는 air_date를 넘겨서 쓴다 — "봤음" 처리 가능 여부와 진행률 집계 기준으로 공유된다.
 export function isReleased(dateString: string | null): boolean {
   if (!dateString) return false
-  return dateString <= new Date().toISOString().slice(0, 10)
+  return dateString <= todayDateString()
+}
+
+// 오늘부터 releaseDate까지 남은 일수. "T00:00:00"(타임존 없음)으로 파싱하면 로컬 자정으로
+// 해석되므로, 로컬 달력 날짜 기준으로만 차이가 계산된다(시간대 오차 없음).
+export function daysUntil(releaseDate: string): number {
+  const release = new Date(`${releaseDate}T00:00:00`).getTime()
+  const today = new Date(`${todayDateString()}T00:00:00`).getTime()
+  return Math.round((release - today) / 86_400_000)
 }
 
 export type Title = {
