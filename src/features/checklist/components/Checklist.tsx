@@ -101,6 +101,24 @@ function Checklist({ onLogout }: ChecklistProps) {
     })
   }
 
+  // 날짜를 바꾸면 목록 정렬(watched_at 내림차순)이 달라질 수 있어서, 로컬에서 끼워 넣지 않고
+  // 다시 조회해서 historyTarget.entries를 갈아치운다.
+  async function handleUpdateHistoryEntry(
+    logId: string,
+    entry: { watched_at: string; rating: number | null; comment: string | null },
+  ) {
+    if (!historyTarget) return
+    if (historyTarget.kind === 'movie') {
+      await updateMovieLog(logId, entry)
+      const entries = await fetchMovieLogEntries(historyTarget.id)
+      setHistoryTarget({ ...historyTarget, entries })
+    } else {
+      await updateEpisodeLog(logId, entry)
+      const entries = await fetchEpisodeLogEntries(historyTarget.id)
+      setHistoryTarget({ ...historyTarget, entries })
+    }
+  }
+
   function isFullyWatched(title: Title) {
     if (title.type === 'movie') return !!watchedMovies[title.id]
     const episodes = episodesByTitleId[title.id] ?? []
@@ -280,6 +298,7 @@ function Checklist({ onLogout }: ChecklistProps) {
           name={historyTarget.name}
           entries={historyTarget.entries}
           onDelete={handleDeleteHistoryEntry}
+          onUpdateEntry={handleUpdateHistoryEntry}
           onClose={() => setHistoryTarget(null)}
         />
       )}

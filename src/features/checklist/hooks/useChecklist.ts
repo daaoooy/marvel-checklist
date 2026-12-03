@@ -192,14 +192,20 @@ function useChecklist() {
   )
 
   const updateMovieLog = useCallback(
-    async (logId: string, entry: { rating: number | null; comment: string | null }) => {
+    async (
+      logId: string,
+      entry: { rating?: number | null; comment?: string | null; watched_at?: string },
+    ) => {
       await supabase.from('movie_watch_log').update(entry).eq('id', logId)
     },
     [],
   )
 
   const updateEpisodeLog = useCallback(
-    async (logId: string, entry: { rating: number | null; comment: string | null }) => {
+    async (
+      logId: string,
+      entry: { rating?: number | null; comment?: string | null; watched_at?: string },
+    ) => {
       await supabase.from('episode_watch_log').update(entry).eq('id', logId)
     },
     [],
