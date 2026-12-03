@@ -122,6 +122,40 @@ const NO_ERA_TMDB_IDS = new Set([
   1738010, // Ghost Rider — Plot TBA, 인유니버스 연도 미확정
 ])
 
+// 메인 스토리(어벤져스/타노스-캉-둠 라인) 정주행 시 완전히 스킵해도 지장 없는 작품.
+// 앤솔로지/멀티버스물과 메인 라인과 접점이 거의 없는 독립 서사가 해당.
+const SKIP_TMDB_REASONS = new Map([
+  [91363, '평행세계 가상 이야기 앤솔로지, 메인 사건과 무관'], // What If...?
+  [232125, '그루트의 짧은 일상 에피소드, 본편과 무관'], // I Am Groot
+  [138505, '별도 좀비 멀티버스 세계관, 메인 연속성 아님'], // Marvel Zombies
+  [241388, '와칸다 과거사 앤솔로지, 메인 사건 필수 정보 아님'], // Eyes of Wakanda
+  [92749, '독립 히어로 서사, 어벤져스 사건과 연결 거의 없음'], // Moon Knight
+  [92783, '법정 코미디 중심, 메인 사건에 큰 영향 없음'], // She-Hulk: Attorney at Law
+  [138503, 'MCU와 다른 독자 애니메이션 세계관'], // Your Friendly Neighborhood Spider-Man
+  [774752, '사이드 스페셜, 코미디 중심'], // The Guardians of the Galaxy Holiday Special
+  [1439930, '스트리트 레벨 독립 서사'], // The Punisher: One Last Kill
+  [114471, '독립 서사, 메인 어벤져스 라인 영향 없음'], // Ironheart
+  [198178, '할리우드 배경 독립 코미디'], // Wonder Man
+  [202555, '스트리트 레벨(킹핀/뉴욕시장) 독립 서사'], // Daredevil: Born Again
+])
+
+// 완전히 스킵하기엔 아깝지만 메인 라인 이해에 필수는 아닌 작품.
+const OPTIONAL_TMDB_REASONS = new Map([
+  [122226, '킹핀 재등장, 데어데블: 본 어게인과 연결되지만 메인 라인엔 필수 아님'], // Echo
+  [524434, '둠스데이 직접 등장 미확정, She-Hulk·브레이브 뉴 월드에서 타이아무트만 언급'], // Eternals
+  [894205, '미드나이트 선즈 떡밥이지만 해당 프로젝트 자체가 미확정'], // Werewolf by Night
+])
+
+export function getViewingTier(tmdbId) {
+  if (SKIP_TMDB_REASONS.has(tmdbId)) return 'skip'
+  if (OPTIONAL_TMDB_REASONS.has(tmdbId)) return 'optional'
+  return 'required'
+}
+
+export function getViewingTierReason(tmdbId) {
+  return SKIP_TMDB_REASONS.get(tmdbId) ?? OPTIONAL_TMDB_REASONS.get(tmdbId) ?? null
+}
+
 export function getEra(tmdbId) {
   if (NO_ERA_TMDB_IDS.has(tmdbId)) return null
   const index = MCU_TIMELINE_ORDER.indexOf(tmdbId)

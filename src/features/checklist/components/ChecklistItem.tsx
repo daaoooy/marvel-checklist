@@ -11,6 +11,12 @@ import { getTmdbPosterUrl } from "@/lib/tmdb";
 import { daysUntil, getNames, isReleased, type Episode, type Title } from "../types";
 import type { SortOrder } from "./SortToggle";
 
+const VIEWING_TIER_DOT: Record<Title["viewing_tier"], string> = {
+  required: "bg-(--accent)",
+  optional: "bg-(--optional)",
+  skip: "bg-(--text)",
+};
+
 type ChecklistItemProps = {
   title: Title;
   sortOrder: SortOrder;
@@ -44,6 +50,7 @@ function ChecklistItem({
 }: ChecklistItemProps) {
   const [expanded, setExpanded] = useState(false);
   const [eraNoticeOpen, setEraNoticeOpen] = useState(false);
+  const [tierReasonOpen, setTierReasonOpen] = useState(false);
   const { primary: name, secondary: nameEn } = getNames(title);
 
   // 내용순 정렬일 때, 인유니버스 시점을 공식적으로 확정할 수 없는 작품(앤솔로지·멀티버스·미개봉 등)에는
@@ -94,6 +101,42 @@ function ChecklistItem({
     </span>
   ) : null;
 
+  const viewingTierBadge = (
+    <span className="relative inline-flex shrink-0 items-center gap-1">
+      <span className={`h-2 w-2 rounded-full ${VIEWING_TIER_DOT[title.viewing_tier]}`} />
+      {title.viewing_tier_reason && (
+        <>
+          <span
+            role="button"
+            tabIndex={0}
+            onClick={(event) => {
+              event.stopPropagation();
+              setTierReasonOpen((value) => !value);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                event.stopPropagation();
+                setTierReasonOpen((value) => !value);
+              }
+            }}
+            onBlur={() => setTierReasonOpen(false)}
+            className="flex items-center opacity-50"
+          >
+            <CircleHelp size={13}>
+              <title>{title.viewing_tier_reason}</title>
+            </CircleHelp>
+          </span>
+          {tierReasonOpen && (
+            <span className="absolute top-full left-0 z-10 mt-1 w-48 rounded bg-(--code-bg) p-2 text-xs leading-snug whitespace-normal shadow-md">
+              {title.viewing_tier_reason}
+            </span>
+          )}
+        </>
+      )}
+    </span>
+  );
+
   const poster = title.poster_path ? (
     <img
       src={getTmdbPosterUrl(title.poster_path)}
@@ -116,9 +159,10 @@ function ChecklistItem({
         >
           {poster}
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-1">
+            <div className="flex min-w-0 items-center gap-2">
               <p className="min-w-0 truncate">{name}</p>
               {upcomingBadge}
+              {viewingTierBadge}
               {timelineEraNotice}
             </div>
             {nameEn && <p className="truncate text-xs opacity-50">{nameEn}</p>}
@@ -189,9 +233,10 @@ function ChecklistItem({
         >
           {poster}
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-1">
+            <div className="flex min-w-0 items-center gap-2">
               <p className="min-w-0 truncate">{name}</p>
               {upcomingBadge}
+              {viewingTierBadge}
               {timelineEraNotice}
             </div>
             {nameEn && <p className="truncate text-xs opacity-50">{nameEn}</p>}

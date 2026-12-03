@@ -50,6 +50,8 @@ export type Title = {
   phase: number | null
   timeline_order: number | null
   timeline_era: string | null
+  viewing_tier: 'required' | 'optional' | 'skip'
+  viewing_tier_reason: string | null
 }
 
 // "다음 볼 작품" 추천 — 가장 최근에 실제로 본 작품(anchorValue, 정렬 기준값)을 기준점으로 삼아
