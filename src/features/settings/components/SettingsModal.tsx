@@ -3,6 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { Moon, Sun, Monitor, X } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { applyTheme, getStoredTheme, type ThemePreference } from "@/lib/theme";
+import AboutModal from "./AboutModal";
 
 type SettingsModalProps = {
   session: Session;
@@ -32,6 +33,7 @@ function SettingsModal({ session, onClose, onLogout }: SettingsModalProps) {
   const [deleteConfirming, setDeleteConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   function handleThemeChange(next: ThemePreference) {
     setTheme(next);
@@ -219,7 +221,17 @@ function SettingsModal({ session, onClose, onLogout }: SettingsModalProps) {
             <p className="text-xs text-red-500">{errorMessage}</p>
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setAboutOpen(true)}
+          className="border-t border-(--border) pt-4 text-left text-sm opacity-70"
+        >
+          저작권/라이선스
+        </button>
       </div>
+
+      {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
     </div>
   );
 }
