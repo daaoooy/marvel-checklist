@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 import useSession from '@/features/auth/hooks/useSession'
-import type { Episode, Title } from '../types'
+import { isReleased, type Episode, type Title } from '../types'
 
 export type WatchLogEntry = {
   id: string
@@ -25,6 +25,7 @@ function useChecklist() {
   const [titles, setTitles] = useState<Title[]>([])
   const [episodesByTitleId, setEpisodesByTitleId] = useState<Record<string, Episode[]>>({})
   const [episodeIdToTitleId, setEpisodeIdToTitleId] = useState<Record<string, string>>({})
+  const [episodesById, setEpisodesById] = useState<Record<string, Episode>>({})
   const [watchedMovies, setWatchedMovies] = useState<Record<string, boolean>>({})
   const [watchedEpisodes, setWatchedEpisodes] = useState<Record<string, boolean>>({})
   const [movieWatchCounts, setMovieWatchCounts] = useState<Record<string, number>>({})
@@ -64,12 +65,15 @@ function useChecklist() {
 
       const grouped: Record<string, Episode[]> = {}
       const episodeIdToTitleId: Record<string, string> = {}
+      const episodesById: Record<string, Episode> = {}
       for (const episode of episodesRes.data ?? []) {
         ;(grouped[episode.title_id] ??= []).push(episode)
         episodeIdToTitleId[episode.id] = episode.title_id
+        episodesById[episode.id] = episode
       }
       setEpisodesByTitleId(grouped)
       setEpisodeIdToTitleId(episodeIdToTitleId)
+      setEpisodesById(episodesById)
 
       // "최근 본 작품"(화면 표시용)은 재시청을 포함한 가장 최근 시청 활동 기준.
       const allActivity = [
@@ -125,6 +129,9 @@ function useChecklist() {
   const recordMovieWatch = useCallback(
     async (titleId: string) => {
       if (!userId) return null
+      const title = titles.find((candidate) => candidate.id === titleId)
+      if (!title || !isReleased(title.release_date)) return null
+
       const { data } = await supabase
         .from('movie_watch_log')
         .insert({ user_id: userId, title_id: titleId })
@@ -148,12 +155,15 @@ function useChecklist() {
 
       return data.id
     },
-    [userId, watchedMovies],
+    [userId, titles, watchedMovies],
   )
 
   const recordEpisodeWatch = useCallback(
     async (episodeId: string) => {
       if (!userId) return null
+      const episode = episodesById[episodeId]
+      if (!episode || !isReleased(episode.air_date)) return null
+
       const { data } = await supabase
         .from('episode_watch_log')
         .insert({ user_id: userId, episode_id: episodeId })
@@ -178,7 +188,7 @@ function useChecklist() {
 
       return data.id
     },
-    [userId, watchedEpisodes, episodeIdToTitleId],
+    [userId, episodesById, watchedEpisodes, episodeIdToTitleId],
   )
 
   const updateMovieLog = useCallback(

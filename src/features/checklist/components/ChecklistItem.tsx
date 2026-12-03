@@ -8,7 +8,7 @@ import {
   SquareCheck,
 } from "lucide-react";
 import { getTmdbPosterUrl } from "@/lib/tmdb";
-import { getNames, type Episode, type Title } from "../types";
+import { getNames, isReleased, type Episode, type Title } from "../types";
 import type { SortOrder } from "./SortToggle";
 
 type ChecklistItemProps = {
@@ -82,7 +82,7 @@ function ChecklistItem({
   ) : null;
 
   // release_date가 아직 안 지났으면 미개봉/미공개 작품 — 정렬 방식과 무관하게 항상 표시.
-  const isUpcoming = title.release_date > new Date().toISOString().slice(0, 10);
+  const isUpcoming = !isReleased(title.release_date);
   const upcomingBadge = isUpcoming ? (
     <span className="shrink-0 rounded-full bg-(--code-bg) px-1.5 py-1 text-[10px] leading-none whitespace-nowrap opacity-70">
       공개 예정
@@ -135,6 +135,11 @@ function ChecklistItem({
               <span className="hidden sm:inline">다시 봄</span>
             </button>
           </>
+        ) : isUpcoming ? (
+          <span className="flex shrink-0 items-center gap-1 text-sm whitespace-nowrap opacity-30">
+            <Square size={16} />
+            봤음
+          </span>
         ) : (
           <button
             type="button"
@@ -190,6 +195,7 @@ function ChecklistItem({
             const episodeName = getNames(episode).primary;
             const episodeWatched = !!watchedEpisodes[episode.id];
             const episodeWatchCount = episodeWatchCounts[episode.id] ?? 0;
+            const episodeUpcoming = !isReleased(episode.air_date);
 
             return (
               <li
@@ -238,6 +244,11 @@ function ChecklistItem({
                       <span className="hidden sm:inline">다시 봄</span>
                     </button>
                   </>
+                ) : episodeUpcoming ? (
+                  <span className="flex shrink-0 items-center gap-1 text-xs whitespace-nowrap opacity-30">
+                    <Square size={14} />
+                    봤음
+                  </span>
                 ) : (
                   <button
                     type="button"

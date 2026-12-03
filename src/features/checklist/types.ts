@@ -9,6 +9,13 @@ export function getOverview(item: { overview_ko: string | null; overview_en: str
   return item.overview_ko ?? item.overview_en
 }
 
+// 날짜가 없거나(미정) 아직 안 지났으면 미개봉/미공개로 취급한다. movie는 release_date,
+// episode는 air_date를 넘겨서 쓴다 — "봤음" 처리 가능 여부와 진행률 집계 기준으로 공유된다.
+export function isReleased(dateString: string | null): boolean {
+  if (!dateString) return false
+  return dateString <= new Date().toISOString().slice(0, 10)
+}
+
 export type Title = {
   id: string
   tmdb_id: number

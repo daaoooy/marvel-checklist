@@ -3,7 +3,7 @@ import { Settings } from 'lucide-react'
 import useSession from '@/features/auth/hooks/useSession'
 import SettingsModal from '@/features/settings/components/SettingsModal'
 import useChecklist, { type WatchLogEntry } from '../hooks/useChecklist'
-import { getNextUnwatched, type Title } from '../types'
+import { getNextUnwatched, isReleased, type Title } from '../types'
 import ChecklistItem from './ChecklistItem'
 import DetailModal from './DetailModal'
 import FilterBar, { type TypeFilter } from './FilterBar'
@@ -169,15 +169,20 @@ function Checklist({ onLogout }: ChecklistProps) {
     }
   }
 
-  const totalMovies = titles.filter((title) => title.type === 'movie').length
-  const watchedMovieCount = titles.filter(
+  // 진행률은 아직 공개 안 된 작품/에피소드를 분모에서 제외한다 — 미공개작은 "봤음" 처리 자체가
+  // 불가능해서(useChecklist의 recordMovieWatch/recordEpisodeWatch 가드) 포함하면 항상 진행률이 깎인다.
+  const releasedTitles = titles.filter((title) => isReleased(title.release_date))
+  const totalMovies = releasedTitles.filter((title) => title.type === 'movie').length
+  const watchedMovieCount = releasedTitles.filter(
     (title) => title.type === 'movie' && watchedMovies[title.id],
   ).length
-  const totalSeries = titles.filter((title) => title.type === 'series').length
-  const watchedSeriesCount = titles.filter(
+  const totalSeries = releasedTitles.filter((title) => title.type === 'series').length
+  const watchedSeriesCount = releasedTitles.filter(
     (title) => title.type === 'series' && isFullyWatched(title),
   ).length
-  const allEpisodes = Object.values(episodesByTitleId).flat()
+  const allEpisodes = Object.values(episodesByTitleId)
+    .flat()
+    .filter((episode) => isReleased(episode.air_date))
   const watchedEpisodeCount = allEpisodes.filter((episode) => watchedEpisodes[episode.id]).length
 
   return (
