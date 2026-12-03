@@ -191,6 +191,50 @@ function useChecklist() {
     [userId, episodesById, watchedEpisodes, episodeIdToTitleId],
   )
 
+  // 시즌 전체 일괄 체크용 — 평점/코멘트를 받는 RatingModal 흐름 없이 바로 기록만 남긴다.
+  // 나중에 특정 회차를 평가하고 싶으면 시청 기록 모달에서 수정하면 된다.
+  const recordEpisodesWatch = useCallback(
+    async (episodeIds: string[]) => {
+      if (!userId) return
+      const targetIds = episodeIds.filter((episodeId) => {
+        const episode = episodesById[episodeId]
+        return episode && isReleased(episode.air_date) && !watchedEpisodes[episodeId]
+      })
+      if (targetIds.length === 0) return
+
+      await supabase
+        .from('episode_watch_log')
+        .insert(targetIds.map((episodeId) => ({ user_id: userId, episode_id: episodeId })))
+
+      setEpisodeWatchCounts((prev) => {
+        const next = { ...prev }
+        for (const episodeId of targetIds) next[episodeId] = (next[episodeId] ?? 0) + 1
+        return next
+      })
+      setWatchedEpisodes((prev) => {
+        const next = { ...prev }
+        for (const episodeId of targetIds) next[episodeId] = true
+        return next
+      })
+
+      const parentTitleId = episodeIdToTitleId[targetIds[targetIds.length - 1]]
+      if (parentTitleId) {
+        setLastWatchedTitleId(parentTitleId)
+        setRecommendationAnchorTitleId(parentTitleId)
+      }
+
+      await supabase.from('episode_watch_status').upsert(
+        targetIds.map((episodeId) => ({
+          user_id: userId,
+          episode_id: episodeId,
+          watched: true,
+          updated_at: new Date().toISOString(),
+        })),
+      )
+    },
+    [userId, episodesById, watchedEpisodes, episodeIdToTitleId],
+  )
+
   const updateMovieLog = useCallback(
     async (
       logId: string,
@@ -288,6 +332,7 @@ function useChecklist() {
     loading,
     recordMovieWatch,
     recordEpisodeWatch,
+    recordEpisodesWatch,
     updateMovieLog,
     updateEpisodeLog,
     fetchMovieLogEntries,

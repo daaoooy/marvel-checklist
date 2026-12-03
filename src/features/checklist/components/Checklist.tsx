@@ -35,6 +35,7 @@ function Checklist({ onLogout }: ChecklistProps) {
     loading,
     recordMovieWatch,
     recordEpisodeWatch,
+    recordEpisodesWatch,
     updateMovieLog,
     updateEpisodeLog,
     fetchMovieLogEntries,
@@ -66,6 +67,10 @@ function Checklist({ onLogout }: ChecklistProps) {
   async function handleRecordEpisodeWatch(episodeId: string, name: string) {
     const logId = await recordEpisodeWatch(episodeId)
     if (logId) setActiveLog({ kind: 'episode', id: logId, name })
+  }
+
+  async function handleRecordEpisodesWatch(episodeIds: string[]) {
+    await recordEpisodesWatch(episodeIds)
   }
 
   function handleSaveLog(rating: number | null, comment: string | null) {
@@ -252,6 +257,7 @@ function Checklist({ onLogout }: ChecklistProps) {
                   watchedEpisodes={watchedEpisodes}
                   episodeWatchCounts={episodeWatchCounts}
                   onRecordEpisodeWatch={handleRecordEpisodeWatch}
+                  onRecordEpisodesWatch={handleRecordEpisodesWatch}
                   onOpenEpisodeHistory={handleOpenEpisodeHistory}
                 />
               ))}
@@ -277,6 +283,7 @@ function Checklist({ onLogout }: ChecklistProps) {
                   watchedEpisodes={watchedEpisodes}
                   episodeWatchCounts={episodeWatchCounts}
                   onRecordEpisodeWatch={handleRecordEpisodeWatch}
+                  onRecordEpisodesWatch={handleRecordEpisodesWatch}
                   onOpenEpisodeHistory={handleOpenEpisodeHistory}
                 />
               ))}
