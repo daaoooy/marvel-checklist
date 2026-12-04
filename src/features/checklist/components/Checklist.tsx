@@ -5,6 +5,7 @@ import SettingsModal from '@/features/settings/components/SettingsModal'
 import useChecklist, { type WatchLogEntry } from '../hooks/useChecklist'
 import { getNextUnwatched, isReleased, type Title } from '../types'
 import ChecklistItem from './ChecklistItem'
+import ChecklistSkeleton from './ChecklistSkeleton'
 import DetailModal from './DetailModal'
 import FilterBar, { type TierFilter, type TypeFilter } from './FilterBar'
 import NextUpCard from './NextUpCard'
@@ -53,11 +54,7 @@ function Checklist({ onLogout }: ChecklistProps) {
   const [sortOrder, setSortOrder] = useState<SortOrder>('release')
 
   if (loading) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-6">
-        <p className="status">불러오는 중...</p>
-      </div>
-    )
+    return <ChecklistSkeleton />
   }
 
   async function handleRecordMovieWatch(titleId: string, name: string) {
