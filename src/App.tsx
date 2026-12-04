@@ -1,5 +1,5 @@
 import "./App.css";
-import Footer from "@/components/Footer";
+import Footer from "@/shared/components/Footer";
 import Checklist from "@/features/checklist/components/Checklist";
 import Login from "@/features/auth/components/Login";
 import useSession from "@/features/auth/hooks/useSession";

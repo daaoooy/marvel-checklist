@@ -39,7 +39,8 @@ function FilterBar({
   const [tierMenuOpen, setTierMenuOpen] = useState(false);
   const [tierMenuPosition, setTierMenuPosition] = useState({ top: 0, left: 0 });
   const selectedTierOption =
-    TIER_OPTIONS.find((option) => option.value === tierFilter) ?? TIER_OPTIONS[0];
+    TIER_OPTIONS.find((option) => option.value === tierFilter) ??
+    TIER_OPTIONS[0];
 
   function openTierMenu() {
     const rect = tierTriggerRef.current?.getBoundingClientRect();
@@ -80,7 +81,7 @@ function FilterBar({
         createPortal(
           <ul
             style={{ top: tierMenuPosition.top, left: tierMenuPosition.left }}
-            className="fixed z-50 overflow-hidden rounded-lg border border-(--border) bg-(--bg) py-1 shadow-(--shadow)"
+            className="fixed z-50 overflow-hidden rounded-lg border border-(--border) bg-(--bg) shadow-(--shadow)"
           >
             {TIER_OPTIONS.map((option) => (
               <li key={option.value}>

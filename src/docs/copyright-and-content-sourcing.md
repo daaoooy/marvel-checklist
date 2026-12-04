@@ -2,7 +2,7 @@
 
 > ### 문서 개요
 > - 작성 시작: 2026-07-31 18:20
-> - 최종 업데이트: 2026-12-04 00:00
+> - 최종 업데이트: 2026-12-05 00:00
 > - 핵심 내용 한줄 요약: Vercel로 공개 배포해 여러 사람이 쓰는 것을 전제로 저작권/상표 리스크를 검토하고, 영화/드라마 정보·포스터는 TMDB API로 받아오기로 결정
 > - 관련 문서: [project-kickoff.md](./project-kickoff.md)
 
@@ -50,11 +50,12 @@
 ## 남은 작업
 
 - TMDB API 연동 (영화/드라마 메타데이터, 포스터 이미지) — 완료 ([tmdb-integration.md](./tmdb-integration.md) 참고)
-- **비공식 고지 문구 + TMDB attribution(정해진 문구 + 로고) UI 반영 — 아직 미착수, 실제 화면 어디에도 없음.** 공개 배포 전에 처리 필요 — 별도 이슈로 진행 예정
+- 비공식 고지 문구 + TMDB attribution(정해진 문구 + 로고) UI 반영 — 완료 (이슈 [#53](https://github.com/daaoooy/mcu-watch-list/issues/53)). 전역 Footer(`src/shared/components/Footer.tsx`)에 항상 표시, 설정 모달의 "저작권/라이선스" 버튼에서 상세 내용(AboutModal) 확인 가능
 
 <br/><br/>
 
 ## 수정 히스토리
 
+- 2026-12-05 00:00 — 이슈 #53(비공식 고지 + TMDB attribution UI 반영) 완료 반영, "남은 작업"에서 제거
 - 2026-12-04 00:00 — README 작성 중 재조사: nominative fair use 3요건 재확인(기존 결론 동일), TMDB attribution이 정해진 문구+로고를 About/Credits 영역에 둬야 하는 구체적 요건임을 발견. "남은 작업" 갱신 — 실제 UI에 아직 아무 고지도 없음을 명시
 - 2026-07-31 18:20 — 문서 최초 작성. 저작권/상표 검토 내용과 TMDB API 사용 결정 정리
